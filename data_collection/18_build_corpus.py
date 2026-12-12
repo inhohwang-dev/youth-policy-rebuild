@@ -1,16 +1,16 @@
-"""최종 코퍼스(36개 정책 / PDF 53개)를 data/04_corpus/로 만든다. 여러 번 실행해도 같은 결과.
+"""최종 코퍼스(36개 정책 / PDF 53개)를 data/raw/로 만든다. 여러 번 실행해도 같은 결과.
 
 입력
-  data/03_corpus_review/review_list.csv      확정 목록의 단일 출처 (최종확정=Y)
-  data/03_corpus_review/review_to_plcyno.csv  검토번호 -> 정책번호·사본 여부 (일상돌봄 공유 문서는 2행)
-  data/03_corpus_review/*.pdf                 확정 PDF (건드리지 않고 복사만)
-  data/01_api/policies_scoped.jsonl           온통청년 API 원본 (서울 범위 669건)
+  data/collection/03_corpus_review/review_list.csv      확정 목록의 단일 출처 (최종확정=Y)
+  data/collection/03_corpus_review/review_to_plcyno.csv  검토번호 -> 정책번호·사본 여부 (일상돌봄 공유 문서는 2행)
+  data/collection/03_corpus_review/*.pdf                 확정 PDF (건드리지 않고 복사만)
+  data/collection/01_api/policies_scoped.jsonl           온통청년 API 원본 (서울 범위 669건)
 출력
-  data/04_corpus/pdf/            새 번호로 이름을 바꾼 PDF 53개
-  data/04_corpus/policies.csv    정책 36행 (API 필드 40 + 계산 필드 8 + policy_id)
-  data/04_corpus/documents.csv   문서 x 정책 54행
-  data/01_api/policies_final_corpus.jsonl        36개 정책 API 원본 (검토 번호 순)
-  data/01_api/policies_final_corpus_readable.json 읽기용 (코드 -> 한글 이름) + 확정 문서 목록
+  data/raw/pdf/                  새 번호로 이름을 바꾼 PDF 53개
+  data/raw/metadata/policies.csv 정책 36행 (API 필드 40 + 계산 필드 8 + policy_id)
+  data/raw/metadata/documents.csv 문서 x 정책 54행
+  data/collection/01_api/policies_final_corpus.jsonl        36개 정책 API 원본 (검토 번호 순)
+  data/collection/01_api/policies_final_corpus_readable.json 읽기용 (코드 -> 한글 이름) + 확정 문서 목록
 스키마·필드 근거: docs/METADATA_SCHEMA.md / 코드표: docs/API_CODE_TABLE.md
 실행: python data_collection/18_build_corpus.py
 """
@@ -26,12 +26,13 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import API, CORPUS_REVIEW, DATA  # noqa: E402
-from code_table import to_name  # noqa: E402
+from common import API, CORPUS_REVIEW, DATA, RAW, SRC  # noqa: E402
+sys.path.insert(0, str(SRC))
+from youth_rag.metadata.code_table import to_name  # noqa: E402
 from export_readable_json import readable  # noqa: E402
 
-OUT = DATA / "04_corpus"
-PDF_OUT = OUT / "pdf"
+OUT = RAW / "metadata"
+PDF_OUT = RAW / "pdf"
 AS_OF = "20260630"          # 검색 기준일 (COLLECTION_CRITERIA T4)
 API_COLLECTED = "20261115"  # 온통청년 API 수집일
 

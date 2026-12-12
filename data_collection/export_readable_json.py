@@ -14,7 +14,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parent.parent / "data"
+DATA = Path(__file__).resolve().parent.parent / "data" / "collection"  # 2026-12-13 구조 재설계로 이동
 SRC = DATA / "01_api" / "policies_scoped.jsonl"
 MANIFEST = DATA / "archive" / "s6_old_corpus" / "corpus" / "manifest.csv"
 

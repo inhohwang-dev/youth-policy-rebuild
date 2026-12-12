@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "youth-rag"
+version = "0.1.0"
+description = "서울 청년정책 RAG (포트폴리오 리빌딩)"
+requires-python = ">=3.10"
+dependencies = [
+    # RAG 공통
+    "pyyaml>=6",
+    "pydantic>=2.5",
+    "python-dotenv",
+    "streamlit>=1.30",
+    # 데이터 수집(data_collection/) · PDF
+    "requests",
+    "beautifulsoup4",
+    "pymupdf",
+]
+# 부품 구현체 의존성(chromadb, sentence-transformers, openai 등)은 4번 작업에서 부품을 정하며 추가한다.
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

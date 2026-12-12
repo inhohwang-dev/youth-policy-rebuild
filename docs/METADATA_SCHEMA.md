@@ -1,7 +1,7 @@
 # 메타데이터 스키마 (METADATA_SCHEMA)
 
 - 확정일: 2026-12-12 (사용자 결정: "추천 방식으로 진행, 문제가 발견되면 수정")
-- 만드는 스크립트: `data_collection/18_build_corpus.py` → `data/04_corpus/`
+- 만드는 스크립트: `data_collection/18_build_corpus.py` → `data/raw/`
 - 코드 뜻: `docs/API_CODE_TABLE.md` (공식 원문 아님, 수집 837건과 대조해 일치 확인)
 - 기준이 바뀌면 이 문서를 고치고, 바뀐 항목은 "이전: …"으로 이력을 남긴다.
 
@@ -16,7 +16,7 @@
 | 답변·카드 | 답변 옆 요약 카드에 "온통청년 기준"으로 표시. 답변 근거는 PDF | API 문장 필드 |
 | 추적 | 필터에 쓰지 않음. 출처 확인·재현용 | 날짜·md5·URL 등 |
 
-## 2. 정책 표 `data/04_corpus/policies.csv` (36행)
+## 2. 정책 표 `data/raw/metadata/policies.csv` (36행)
 
 `policy_id`: P01~P36. 분야(일자리 → 교육･직업훈련 → 금융･복지･문화 → 주거) 순, 분야 안에서는 정책명 가나다순(앞의 '(부처)'·연도 무시).
 
@@ -65,7 +65,7 @@
 | `as_of` | 추적 | 20260630 |
 | `api_collected` | 추적 | 20261115 |
 
-## 3. 문서 표 `data/04_corpus/documents.csv` (54행 = 문서 53 × 정책, 일상돌봄 공유 문서 2행)
+## 3. 문서 표 `data/raw/metadata/documents.csv` (54행 = 문서 53 × 정책, 일상돌봄 공유 문서 2행)
 
 | 필드 | 역할 | 내용 |
 |---|---|---|

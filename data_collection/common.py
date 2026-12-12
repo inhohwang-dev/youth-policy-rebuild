@@ -5,9 +5,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data"
+DATA = ROOT / "data" / "collection"       # 수집 단계 데이터 (2026-12-13 구조 재설계로 이동)
+RAW = ROOT / "data" / "raw"               # RAG 입력: pdf/, metadata/ (18번 출력)
+SRC = ROOT / "src"                        # youth_rag 패키지 (code_table 등 공용 모듈)
 
-# data 폴더 구조 (2026-12-12 정리, 자세한 내용은 data/README.md)
+# data/collection 구조 (2026-12-12 정리, 2026-12-13 collection/ 아래로 이동. 자세한 내용은 data/README.md)
 API = DATA / "01_api"                     # 온통청년 API 원본·범위
 TARGETS = DATA / "02_targets"             # 대상 정책 판정
 CORPUS_REVIEW = DATA / "03_corpus_review" # 확정 PDF + review_list.csv

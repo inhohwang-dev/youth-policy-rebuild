@@ -1,4 +1,2 @@
-requests
-python-dotenv
-beautifulsoup4
-pymupdf
+# 의존성 목록은 pyproject.toml에 있다. 아래 한 줄로 패키지(youth_rag)와 개발 도구를 함께 설치한다.
+-e .[dev]

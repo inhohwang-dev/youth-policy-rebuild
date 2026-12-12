@@ -1,0 +1,5 @@
+# 상속 예시: baseline에서 청크 길이만 바꾼다. 나머지 값은 baseline 그대로.
+base: ../baseline.yaml
+name: example_chunk800
+description: 상속 사용 예시 (청크 800)
+chunker: {size: 800, overlap: 100}

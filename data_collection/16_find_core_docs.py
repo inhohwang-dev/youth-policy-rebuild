@@ -45,7 +45,7 @@ from urllib.parse import unquote, urljoin, urlparse
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data"
+DATA = ROOT / "data" / "collection"  # 2026-12-13 구조 재설계로 이동
 OUT = DATA / "archive" / "s7_recollect"
 CACHE = DATA / "cache" / "naver"
 FILES = OUT / "files"
