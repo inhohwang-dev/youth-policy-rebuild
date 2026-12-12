@@ -3,7 +3,7 @@
 배경 (2026-11-30 새 수집 기준): 정책마다 현행 문서가 반드시 있어야 하고, 없으면 그 정책은 제외한다.
 11번은 '정책명 pdf' 위주로 찾아서 지난 연도 문서가 많이 걸렸다. 15번은 검색어를 올해 공고·안내에 맞춘다.
 
-대상: data/active_targets.csv(시행 중 144건) 중 data/accepted_docs.csv에 doc_period='현행' 문서가 없는 정책
+대상: data/collection/02_targets/active_targets.csv(시행 중 144건) 중 data/collection/archive/s6_old_corpus/accepted_docs.csv에 doc_period='현행' 문서가 없는 정책
       - 신청기간(aplyYmd)의 끝이 오늘보다 앞이면 마감으로 보고 건너뜀(skip_closed)
       - review_overrides.csv에서 '정책 자체가 …아님'으로 뺀 정책은 건너뜀(skip_policy_excluded)
       - 링크·라벨에 pdf가 아닌 확장자(hwp 등)가 보이면 받지 않음(skip_not_pdf)
@@ -16,14 +16,15 @@
       - 이미 받은 적 있는 URL(같은 att_id 파일이 full·pilot·current에 있음)은 다시 받지 않고 seen_before로 기록
 판정: 이 스크립트는 후보를 모으기만 한다. 채택 여부(현행·내용 2개 이상·정책당 3개)는 결과를 보고 클로드가 판정
 
-입력: data/active_targets.csv, data/accepted_docs.csv, data/link_classified.csv, .env(NAVER_CLIENT_ID, NAVER_CLIENT_SECRET)
-출력: data/current/naver/   검색 응답 캐시
-      data/current/files/   받은 파일
-      data/current/candidates.csv  후보 1행 (중단 후 다시 실행하면 끝난 정책은 건너뜀)
+입력: data/collection/02_targets/active_targets.csv, data/collection/archive/s6_old_corpus/accepted_docs.csv, data/collection/archive/s1_link_survey/link_classified.csv, .env(NAVER_CLIENT_ID, NAVER_CLIENT_SECRET)
+출력: data/collection/archive/s5_search_current/naver/   검색 응답 캐시
+      data/collection/archive/s5_search_current/files/   받은 파일
+      data/collection/archive/s5_search_current/candidates.csv  후보 1행 (중단 후 다시 실행하면 끝난 정책은 건너뜀)
 
 실행 (프로젝트 루트, venv 켠 상태):
   python data_collection/15_find_current_docs.py --limit 3   # 먼저 3건
   python data_collection/15_find_current_docs.py             # 전체 (이어서 가능)
+※ 2026-12-12 정리 때 archive 안의 naver/ 캐시 폴더를 지웠다. 다시 실행하면 검색 API를 다시 호출한다(16번만 data/collection/cache/naver/ 사용).
 """
 import argparse
 import csv

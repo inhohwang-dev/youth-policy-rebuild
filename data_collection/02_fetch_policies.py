@@ -1,7 +1,7 @@
 """온통청년 API 서울 정책 전수 수집 (API 호출은 이 파일에서만).
-- zipCd=11000 으로 전체 수집 → data/raw/page_NNN.json (이어받기 지원)
+- zipCd=11000 으로 전체 수집 → data/collection/01_api/raw/page_NNN.json (이어받기 지원)
 - 검증: 종로구(11110) 전체가 포함되는지, 25개 구별 건수가 11000 건수를 넘지 않는지
-- 결과: data/policies.jsonl (plcyNo 기준 중복 제거), data/fetch_check.json
+- 결과: data/collection/01_api/policies.jsonl (plcyNo 기준 중복 제거), data/collection/01_api/fetch_check.json
 """
 import json, os, sys, time
 from pathlib import Path

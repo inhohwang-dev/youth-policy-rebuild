@@ -1,8 +1,8 @@
 """3단계-2 첨부 다운로드 — attach_queue.csv의 첨부를 받아 실제 형식을 판정한다. 네트워크 요청은 여기서만.
 
-입력: data/attach_queue.csv (07 출력)
-출력: data/docs/files/<att_id>.<형식>   받은 파일. 여러 정책이 공유하는 첨부도 파일은 하나
-      data/attach_log.csv               첨부 1행. 한 줄씩 바로 기록하므로 끊겨도 다시 실행하면 이어받는다
+입력: data/collection/archive/s2_attachments/attach_queue.csv (07 출력)
+출력: data/collection/archive/s2_attachments/docs/files/<att_id>.<형식>   받은 파일. 여러 정책이 공유하는 첨부도 파일은 하나
+      data/collection/archive/s2_attachments/attach_log.csv               첨부 1행. 한 줄씩 바로 기록하므로 끊겨도 다시 실행하면 이어받는다
       (첨부 ↔ 정책 연결은 attach_queue.csv의 plcyNos. 정책별 정리는 09가 한다)
 
 대상: url 있음 + review=0 + ext_hint ∈ {pdf, hwp, hwpx, unknown, zip}  (docx·xlsx·doc는 받지 않음)

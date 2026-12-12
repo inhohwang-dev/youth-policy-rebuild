@@ -1,4 +1,4 @@
-"""data/policies.jsonl 요약 (파일만 읽음). 화면 출력 + data/summary.md 저장"""
+"""data/collection/01_api/policies.jsonl 요약 (파일만 읽음). 화면 출력 + data/collection/01_api/summary.md 저장"""
 import json, re
 from collections import Counter
 from pathlib import Path

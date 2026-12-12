@@ -1,7 +1,7 @@
 """B안 범위 확정: 서울 주관 + 중앙 정책만 남기고 타 시도 정책 제외. API 호출 없음.
-입력: data/policies.jsonl
-출력: data/policies_scoped.jsonl (scope 필드 추가, 제외분 빠짐)
-      data/scope_review.csv (분류 불확실 건 — 직접 검수용)
+입력: data/collection/01_api/policies.jsonl
+출력: data/collection/01_api/policies_scoped.jsonl (scope 필드 추가, 제외분 빠짐)
+      data/collection/01_api/scope_review.csv (분류 불확실 건 — 직접 검수용)
 """
 import csv, json, re
 from collections import Counter

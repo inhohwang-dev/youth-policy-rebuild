@@ -2,10 +2,10 @@
 페이지 유형과 정책별 관련도는 05가 저장한 HTML로 여기서 다시 계산한다.
 기준(REL, SHARED_MIN, MAIN_PATH)을 바꿔도 사이트에 다시 요청할 필요가 없다.
 
-입력: data/link_survey.csv, data/html/, data/policies_scoped.jsonl
-출력: 화면 + data/survey_summary.md
-      data/link_classified.csv  URL별 페이지 유형, 관련도가 맞은 정책 목록 (다음 단계 입력)
-      data/survey_sample.csv    분류기 검증용 표본. 브라우저로 열어 '사람_' 열을 채운다. 다시 실행해도 채운 값은 보존.
+입력: data/collection/archive/s1_link_survey/link_survey.csv, data/collection/archive/s1_link_survey/html/, data/collection/01_api/policies_scoped.jsonl
+출력: 화면 + data/collection/archive/s1_link_survey/survey_summary.md
+      data/collection/archive/s1_link_survey/link_classified.csv  URL별 페이지 유형, 관련도가 맞은 정책 목록 (다음 단계 입력)
+      data/collection/archive/s1_link_survey/survey_sample.csv    분류기 검증용 표본. 브라우저로 열어 '사람_' 열을 채운다. 다시 실행해도 채운 값은 보존.
 
 페이지 유형 (status가 ok인 URL만 매긴다)
   공용     사이트 첫 화면(경로가 / · main · index · home 등, 리다이렉트로 도착한 곳 포함)

@@ -1,11 +1,11 @@
 """3단계-3 문서 정리 — 받은 첨부를 문서 단위로 풀고(zip), PDF 텍스트 층을 검사해 정책별 문서 보유를 정리한다.
 네트워크 요청 없음. 몇 번이고 다시 돌려도 된다.
 
-입력: data/attach_queue.csv (07), data/attach_log.csv (08), data/docs/files/, data/policies_scoped.jsonl
-출력: data/docs/unzipped/<att_id>/<n>.<형식>  zip 안의 pdf·hwp·hwpx
-      data/doc_inventory.csv   문서 1행 (zip 안의 파일도 1행)
-      data/doc_policies.csv    정책 1행 → 메인 RAG에서 API JSON(메타데이터)과 붙이는 기준
-      data/docs_summary.md     요약 (화면에도 출력)
+입력: data/collection/archive/s2_attachments/attach_queue.csv (07), data/collection/archive/s2_attachments/attach_log.csv (08), data/collection/archive/s2_attachments/docs/files/, data/collection/01_api/policies_scoped.jsonl
+출력: data/collection/archive/s2_attachments/docs/unzipped/<att_id>/<n>.<형식>  zip 안의 pdf·hwp·hwpx
+      data/collection/archive/s2_attachments/doc_inventory.csv   문서 1행 (zip 안의 파일도 1행)
+      data/collection/archive/s2_attachments/doc_policies.csv    정책 1행 → 메인 RAG에서 API JSON(메타데이터)과 붙이는 기준
+      data/collection/archive/s2_attachments/docs_summary.md     요약 (화면에도 출력)
 
 판정
   PDF 텍스트 층 : 쪽당 글자 수 < SCAN_CPP 이면 scan(스캔본, OCR 필요). 암호·손상은 따로 표시

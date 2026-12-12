@@ -157,7 +157,7 @@ filters:     {as_of: "20260630", version_status: latest, use_hard: true, use_sof
 - **없음:** 실제 부품(로더, 청커, 임베더, 벡터 DB, 리트리버, 생성기, 조건 추출기), 평가셋과 평가 코드. 파이프라인 전체를 실제로 돌려 본 적은 아직 없다. 다음 작업(베이스라인 설계)에서 채울 부분.
 
 ## 5. 확인된 불일치 (2026-12-13)
-- `data/README.md`에는 빈 폴더 `data/04_corpus/`가 남아 있다고 적혀 있지만 실제로는 이미 없다.
+- ~~`data/README.md`에는 빈 폴더 `data/04_corpus/`가 남아 있다고 적혀 있지만 실제로는 이미 없다.~~ → 해결(2026-12-13): 해당 줄 삭제
 - `artifacts/` 폴더는 아직 없다. 첫 색인을 만들 때 생긴다.
 
 ---
@@ -251,7 +251,7 @@ filters:     {as_of: "20260630", version_status: latest, use_hard: true, use_sof
 | `policies_scoped.jsonl` | **B안 범위 669건. 18번의 입력**이라 가장 중요한 원본 |
 | `scope_review.csv` | 04번에서 범위 판정이 애매했던 건 |
 | `policies_scoped_readable.json` | 669건 읽기용(한글 필드명) |
-| `policies_corpus_readable.json` | **옛 코퍼스(41개) 기준 읽기용**. 현재는 낡은 파일 |
+| `policies_corpus_readable.json` | **옛 코퍼스(41개) 기준 읽기용**. 2026-12-13 삭제 결정 |
 | `policies_final_corpus.jsonl` / `_readable.json` | **최종 36개 정책** API 원본과 읽기용(18번 출력) |
 
 ### `02_targets/`: 어떤 정책을 대상으로 할지 판정
@@ -286,6 +286,7 @@ PDF는 2026-12-12에 모두 삭제, CSV만 남아 있음.
 | **s7_recollect** | 재수집 (16) | `search_candidates.csv`(1,963, 검색 후보), `youthcenter_attach_144.csv`(147, 온통청년 상세 첨부 조회), `core_survey.csv`(33, 이미 조사한 정책), `s16_policy_summary.csv`(135)·`_targets_630new.csv`(157, 정책별 확보 상태·형식), `s16_core_review_ai.csv`(51, AI 핵심 문서 판정), `old_corpus_check.csv`(71, 옛 코퍼스 대조), `review/review_index.csv`(25, 예전 검토표) |
 
 ## 3. 확인된 불일치 (2026-12-13)
-- **스크립트 상단 설명(docstring)의 경로가 옛날 그대로.** 예: 02번은 `data/policies.jsonl`이라고 적혀 있지만 실제 코드는 `data/collection/01_api/`를 쓴다. README에도 "표의 위치는 정리 전 기준"이라고만 적혀 있다. 코드 동작에는 문제가 없다.
+- ~~**스크립트 상단 설명(docstring)의 경로가 옛날 그대로.**~~ → 해결(2026-12-13): 18개 스크립트 docstring을 실제 코드 경로에 맞춤(코드 줄은 변경 없음). `data_collection/README.md`의 실행 순서 표는 여전히 정리 전 경로 기준(안내 문구로 표시).
 - `01_api/probe/`와 `archive/s1/html/`은 설명에는 나오지만 실제로는 없다(정리 때 삭제).
-- `policies_corpus_readable.json`은 옛 코퍼스(41개) 기준이라 현재는 쓰지 않는 파일. 남길지 지울지 미정.
+- ~~`policies_corpus_readable.json`은 옛 코퍼스(41개) 기준이라 현재는 쓰지 않는 파일. 남길지 지울지 미정.~~ → 삭제 결정(2026-12-13, 사용자가 직접 삭제). `export_readable_json.py`를 다시 돌리면 옛 manifest 기준으로 다시 생긴다(docstring에 표시).
+- 11·15번은 검색 캐시를 `archive/s3·s4·s5/naver/`에 두는데 이 폴더는 2026-12-12 정리 때 지워졌다. 다시 실행하면 검색 API를 다시 호출한다(16번만 `cache/naver/` 사용). 다시 돌릴 일이 없는 옛 단계라 코드는 그대로 두고 docstring에 표시.

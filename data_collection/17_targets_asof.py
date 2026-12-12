@@ -12,10 +12,10 @@
 - 특정기간(0057001): 신청 기간(aplyYmd) 안에 기준일이 있으면 시행 중
 - 마감(0057003)·그 밖: 제외
 
-입력: data/01_api/policies_scoped.jsonl
-      data/02_targets/active_targets.csv   (11/30 기준 대상 132)
-      data/02_targets/targets_630new.csv   (6/30 신규 중 T3 포함 18, 열 구성 같음)
-출력: data/02_targets/active_targets_<기준일>.csv
+입력: data/collection/01_api/policies_scoped.jsonl
+      data/collection/02_targets/active_targets.csv   (11/30 기준 대상 132)
+      data/collection/02_targets/targets_630new.csv   (6/30 신규 중 T3 포함 18, 열 구성 같음)
+출력: data/collection/02_targets/active_targets_<기준일>.csv
       열 = active_targets.csv 열 + source(1130대상 / 630신규) + status_1130(11/30 파일의 status)
       status 열은 기준일로 다시 계산한 값이다.
 

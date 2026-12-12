@@ -1,9 +1,9 @@
 """3단계-1 첨부 링크 추출 — 저장된 HTML에서 받을 첨부 URL 목록(큐)을 만든다. 네트워크 요청 없음.
 
-입력: data/link_classified.csv  (06 출력. 정책전용 페이지 + 첨부 후보가 있는 행만 사용)
-      data/link_survey.csv      (05 출력. 리다이렉트 후 최종 주소 = 상대경로의 기준)
-      data/html/<html_id>.html
-출력: data/attach_queue.csv     첨부 1행. 같은 URL은 한 번만(여러 정책이 공유하면 plcyNos에 모두 기록)
+입력: data/collection/archive/s1_link_survey/link_classified.csv  (06 출력. 정책전용 페이지 + 첨부 후보가 있는 행만 사용)
+      data/collection/archive/s1_link_survey/link_survey.csv      (05 출력. 리다이렉트 후 최종 주소 = 상대경로의 기준)
+      data/collection/archive/s1_link_survey/html/<html_id>.html
+출력: data/collection/archive/s2_attachments/attach_queue.csv     첨부 1행. 같은 URL은 한 번만(여러 정책이 공유하면 plcyNos에 모두 기록)
 
 URL 확보 방식(method)
   href     : <a href="...">  일반 주소

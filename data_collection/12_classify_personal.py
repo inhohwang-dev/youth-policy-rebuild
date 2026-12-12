@@ -11,8 +11,8 @@
   시범에서 PER 없음은 기관 6/8을 잡고 개인 1/18만 잘못 걸렸다. ORG는 기관 1/8, 개인 오탐 3/18.
   기관 2/8은 규칙을 통과하므로 '개인추정' 중 무작위 표본(SAMPLE_N)을 사람이 봐서 놓친 비율을 잰다.
 
-입력: data/policies_scoped.jsonl, data/active_targets.csv, data/excluded_targets.csv
-출력: data/personal_review.csv  (pilot=0 대상 1행. 사람_판정 칸은 다시 실행해도 유지)
+입력: data/collection/01_api/policies_scoped.jsonl, data/collection/02_targets/active_targets.csv, data/collection/02_targets/excluded_targets.csv
+출력: data/collection/02_targets/personal_review.csv  (pilot=0 대상 1행. 사람_판정 칸은 다시 실행해도 유지)
 
 실행 (프로젝트 루트, venv 켠 상태):
   python data_collection/12_classify_personal.py

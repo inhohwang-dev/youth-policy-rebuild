@@ -5,21 +5,21 @@
 
 흐름 (정책마다)
   1) 네이버 웹검색(NAVER API HUB) 3개: '2026 {정책명} 공고' / '2026 {정책명} 안내' / '{정책명} {기관} 2026'
-     응답은 data/recollect/naver/에 캐시 (다시 실행해도 API를 다시 부르지 않음)
+     응답은 data/collection/cache/naver/에 캐시 (다시 실행해도 API를 다시 부르지 않음)
   2) 공공 도메인(go.kr·or.kr·re.kr·ac.kr + 정책 JSON 링크 도메인)만 남긴다. 블로그·뉴스·온통청년 제외
-     (온통청년 첨부는 별도 조회 완료: data/recollect/youthcenter_attach_144.csv)
+     (온통청년 첨부는 별도 조회 완료: data/collection/archive/s7_recollect/youthcenter_attach_144.csv)
   3) 링크 형식 판정: URL·라벨 확장자 → pdf/hwp/hwpx, 다운로드 주소 → 받아서 매직 바이트로 판정, 나머지 → html
   4) 관련도(정책명 핵심어 비율) ≥ REL 인 공식 html 페이지는 열어서 첨부 목록(파일명 확장자)을 기록
   5) 관련 pdf 후보는 받아서 앞 3쪽 텍스트로 연도·문서 종류·관련도를 추정
 규칙: robots.txt 준수, 같은 도메인 1.5초 간격, 로그인 페이지 미진입, LLM 호출 없음
 의존성: requests 만 (dotenv·bs4 없이 동작). PDF 텍스트는 pdftotext(poppler) → 없으면 pymupdf
 
-입력: data/active_targets.csv, data/policies_scoped.jsonl, data/recollect/core_survey.csv(이미 조사한 정책 건너뜀),
+입력: data/collection/02_targets/active_targets.csv, data/collection/01_api/policies_scoped.jsonl, data/collection/archive/s7_recollect/core_survey.csv(이미 조사한 정책 건너뜀),
       .env(NAVER_CLIENT_ID, NAVER_CLIENT_SECRET)
-출력: data/recollect/naver/*.json            검색 응답 캐시
-      data/recollect/files/s16_<해시>.pdf    받은 PDF
-      data/recollect/search_candidates.csv   후보 1행 (중단 후 다시 실행하면 끝난 정책은 건너뜀)
-      data/recollect/s16_policy_summary.csv  정책 1행 요약 (매 실행마다 candidates 전체로 다시 만듦)
+출력: data/collection/cache/naver/*.json            검색 응답 캐시
+      data/collection/archive/s7_recollect/files/s16_<해시>.pdf    받은 PDF
+      data/collection/archive/s7_recollect/search_candidates.csv   후보 1행 (중단 후 다시 실행하면 끝난 정책은 건너뜀)
+      data/collection/archive/s7_recollect/s16_policy_summary.csv  정책 1행 요약 (매 실행마다 candidates 전체로 다시 만듦)
 
 실행 (프로젝트 루트):
   python data_collection/16_find_core_docs.py --limit 5

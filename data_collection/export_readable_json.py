@@ -1,13 +1,15 @@
 """온통청년 정책 JSON을 사람이 읽기 쉬운 형태로 내보낸다 (원본은 건드리지 않음).
 
-입력: data/policies_scoped.jsonl (서울 범위 정책), data/corpus/manifest.csv
-출력: data/policies_scoped_readable.json  (전체)
-      data/policies_corpus_readable.json  (코퍼스 정책만, corpus 순서 + 연결 문서 목록)
+입력: data/collection/01_api/policies_scoped.jsonl (서울 범위 정책), data/collection/archive/s6_old_corpus/corpus/manifest.csv
+출력: data/collection/01_api/policies_scoped_readable.json  (전체)
+      data/collection/01_api/policies_corpus_readable.json  (코퍼스 정책만, corpus 순서 + 연결 문서 목록)
 
 - 필드명을 한글로 바꾸고 묶음(기본/신청기간/사업기간/대상·자격/지원/신청방법/기관/링크/기타)으로 정리
 - 신청·사업기간 코드는 뜻을 붙임. 뜻은 공식 코드표가 아니라 데이터로 추정한 값 (HANDOFF_04)
 - 그 밖의 코드(혼인·소득·전공 등)는 뜻을 확인하지 못해 원래 값 그대로 둠
 실행: python data_collection/export_readable_json.py
+※ policies_corpus_readable.json은 옛 코퍼스(정책 41 / PDF 68, archive/s6_old_corpus) 기준이라 사용하지 않는다(2026-12-13 삭제 결정).
+  최종 36개 정책의 읽기용 파일은 18번이 만드는 policies_final_corpus_readable.json이다.
 """
 import csv
 import json

@@ -1,8 +1,8 @@
 """4단계 시범: 시행 중 정책의 정책문서 PDF를 네이버 웹문서 검색(NAVER API HUB)으로 찾는다.
 
-대상: data/active_targets.csv 의 pilot=1 (10이 seed 고정으로 뽑은 30건)
+대상: data/collection/02_targets/active_targets.csv 의 pilot=1 (10이 seed 고정으로 뽑은 30건)
 흐름 (정책마다)
-  1) 검색어 3개로 웹문서 검색 → 결과 링크 수집. 응답은 data/pilot/naver/에 저장해 다시 실행해도 API를 다시 부르지 않는다
+  1) 검색어 3개로 웹문서 검색 → 결과 링크 수집. 응답은 data/collection/archive/s3_search_pilot/naver/에 저장해 다시 실행해도 API를 다시 부르지 않는다
      - 서울시·자치구 정책인데 정책명에 '서울'이 없으면 검색어 앞에 '서울'을 붙인다 (다른 지역 문서가 걸리는 것 방지)
      - 3번째 검색어의 기관: 운영기관(raw JSON operInstCdNm)이 있으면 그것, 없으면 주관기관 첫 단어
   2) 공공 도메인(go.kr·or.kr·re.kr + 기존 정책 링크에 나온 도메인)만 남긴다. 블로그·뉴스 제외
@@ -22,22 +22,23 @@
 문서 형식(doc_form): 텍스트 / 이미지(포스터·스캔, OCR 필요). 관련 있는 이미지 PDF는 '이미지(OCR필요)'로 따로 집계
 규칙: robots.txt 준수, 같은 도메인 1.5초 간격, 로그인 페이지 미진입 (05·08과 같은 Surveyor 사용). LLM 호출 없음
 
-입력: data/active_targets.csv, data/link_classified.csv, .env(NAVER_CLIENT_ID, NAVER_CLIENT_SECRET)
-출력: data/pilot/naver/<해시>.json   검색 응답 캐시
-      data/pilot/files/<att_id>.<형식> 받은 파일
-      data/pilot/candidates.csv      후보 1행 (검색 결과 → 다운로드 → 판정)
-      data/pilot/pilot_policies.csv  정책 1행 (가장 좋은 결과)
-      data/pilot/review_sample.csv   사람 판정용 (PDF 전부, 판정 칸 비움)
+입력: data/collection/02_targets/active_targets.csv, data/collection/archive/s1_link_survey/link_classified.csv, .env(NAVER_CLIENT_ID, NAVER_CLIENT_SECRET)
+출력: data/collection/archive/s3_search_pilot/naver/<해시>.json   검색 응답 캐시
+      data/collection/archive/s3_search_pilot/files/<att_id>.<형식> 받은 파일
+      data/collection/archive/s3_search_pilot/candidates.csv      후보 1행 (검색 결과 → 다운로드 → 판정)
+      data/collection/archive/s3_search_pilot/pilot_policies.csv  정책 1행 (가장 좋은 결과)
+      data/collection/archive/s3_search_pilot/review_sample.csv   사람 판정용 (PDF 전부, 판정 칸 비움)
 
 실행 (프로젝트 루트, venv 켠 상태):
   python data_collection/11_find_pdf_pilot.py --limit 3   # 먼저 3건만
   python data_collection/11_find_pdf_pilot.py             # 시범 30건 (이미 끝난 정책은 건너뜀)
   python data_collection/11_find_pdf_pilot.py --redo      # candidates.csv를 새로 씀 (열 구성이 바뀌면 필수)
   python data_collection/11_find_pdf_pilot.py --summary   # 검색·다운로드 없이 요약만 다시 계산 (10을 다시 돌린 뒤)
-  python data_collection/11_find_pdf_pilot.py --all --limit 3   # 시범 외 대상(pilot=0)을 data/full/에 (먼저 3건)
+  python data_collection/11_find_pdf_pilot.py --all --limit 3   # 시범 외 대상(pilot=0)을 data/collection/archive/s4_search_full/에 (먼저 3건)
   python data_collection/11_find_pdf_pilot.py --all             # 시범 외 대상 전체 (끝난 정책은 건너뜀, 중단 후 이어서 가능)
-  python data_collection/11_find_pdf_pilot.py --all --summary   # data/full/ 요약만 다시 계산
+  python data_collection/11_find_pdf_pilot.py --all --summary   # data/collection/archive/s4_search_full/ 요약만 다시 계산
 요약은 현재 active_targets.csv의 pilot=1만 센다 (10에서 대상에서 빠진 정책의 후보 행은 집계에서 제외)
+※ 2026-12-12 정리 때 archive 안의 naver/ 캐시 폴더를 지웠다. 다시 실행하면 검색 API를 다시 호출한다(16번만 data/collection/cache/naver/ 사용).
 """
 import argparse
 import csv

@@ -1,4 +1,4 @@
-"""채택 문서를 사람이 알아볼 수 있는 이름으로 data/corpus/에 복사하고 manifest를 만든다.
+"""채택 문서를 사람이 알아볼 수 있는 이름으로 data/collection/archive/s6_old_corpus/corpus/에 복사하고 manifest를 만든다.
 
 배경: 수집 단계의 파일은 해시 이름(full/files/0ba3a9da3b4a.pdf)이고 full·pilot·docs 세 폴더에 흩어져 있다.
 기존 CSV들이 이 경로를 가리키므로 원본은 그대로 두고 복사본만 만든다.
@@ -11,8 +11,8 @@
   - 현행/과거(doc_period)는 판정이 바뀔 수 있어 파일명에 넣지 않고 manifest에만 둔다
   - 윈도우에서 못 쓰는 문자 \\ / : * ? " < > | 는 지우고 정책명은 60자로 자른다
 
-입력: data/accepted_docs.csv (13번 출력), data/policies_scoped.jsonl (카테고리)
-출력: data/corpus/*.pdf, data/corpus/manifest.csv
+입력: data/collection/archive/s6_old_corpus/accepted_docs.csv (13번 출력), data/collection/01_api/policies_scoped.jsonl (카테고리)
+출력: data/collection/archive/s6_old_corpus/corpus/*.pdf, data/collection/archive/s6_old_corpus/corpus/manifest.csv
 
 실행 (프로젝트 루트, venv 켠 상태):
   python data_collection/14_build_corpus.py           # corpus 폴더가 비어 있을 때

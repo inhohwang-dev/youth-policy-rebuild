@@ -13,7 +13,7 @@
 개인 대상이 아닌 정책 제외 (서비스 목적: 청년 개인이 직접 신청·이용하고 혜택을 받는 정책만)
 - 기관 대상(대학·기업·사업주 지원)과 신청 절차 없는 일반 공공서비스: EXCLUDE_NOT_PERSONAL
 - 시범 표본 26건: EXCLUDE_NOT_PERSONAL (2026-11-26, AI 분류 → 사용자 확정)
-- 나머지 대상: 12번 검토표 data/personal_review.csv (2026-11-30, 규칙 1차 분류 → 클로드 판정, 사람 검토 생략)
+- 나머지 대상: 12번 검토표 data/collection/02_targets/personal_review.csv (2026-11-30, 규칙 1차 분류 → 클로드 판정, 사람 검토 생략)
   사람_판정이 있으면 그것을, 없으면 AI_판정을 쓴다. '개인'이 아니면(기관·일반서비스·내부과제·시행전) 제외
   ※ 검토표는 현재 대상(pilot=0)으로 만든 것이므로, 12를 다시 실행하기 전에 이 스크립트를 먼저 돌리면 안 된다(아래 순서)
      순서: 10 → 12 → (판정) → 10 다시 실행. 판정된 정책은 대상에서 빠져도 검토표에 판정이 남는다
@@ -21,9 +21,9 @@
 시범 표본: 이전 active_targets.csv의 pilot=1을 그대로 유지한다 (시범 결과와 이어지게).
            이전 파일이 없거나 --resample이면 seed로 새로 뽑는다.
 
-입력: data/policies_scoped.jsonl, data/doc_policies.csv, data/link_classified.csv, (있으면) data/active_targets.csv
-출력: data/active_targets.csv    (대상 정책 1행, pilot=1 은 시범 탐색 대상)
-      data/excluded_targets.csv  (시행 중이지만 내부 과제형이라 뺀 정책과 사유)
+입력: data/collection/01_api/policies_scoped.jsonl, data/collection/archive/s2_attachments/doc_policies.csv, data/collection/archive/s1_link_survey/link_classified.csv, (있으면) data/collection/02_targets/active_targets.csv
+출력: data/collection/02_targets/active_targets.csv    (대상 정책 1행, pilot=1 은 시범 탐색 대상)
+      data/collection/02_targets/excluded_targets.csv  (시행 중이지만 내부 과제형이라 뺀 정책과 사유)
 """
 import argparse, csv, json, random, re
 from collections import Counter

@@ -1,12 +1,12 @@
 """전체 실행분(11번 --all)과 시범분의 채택 문서를 하나의 목록으로 합친다.
 
-배경 (HANDOFF_08): 전체분은 data/full/accepted_candidates.csv에서 doc_kind·doc_period까지 판정했고,
-시범분은 같은 규칙으로 다시 판정해 data/pilot/accepted_docs_v2.csv에 저장했다(보도자료 재검토 포함).
+배경 (HANDOFF_08): 전체분은 data/collection/archive/s4_search_full/accepted_candidates.csv에서 doc_kind·doc_period까지 판정했고,
+시범분은 같은 규칙으로 다시 판정해 data/collection/archive/s3_search_pilot/accepted_docs_v2.csv에 저장했다(보도자료 재검토 포함).
 두 파일은 열 구성이 달라 공통 열로 맞춘 뒤 합친다.
 
 처리
   1. 두 파일의 채택 행만 공통 열로 변환 (origin = full / pilot)
-  2. data/review_overrides.csv의 판정 변경 반영 (원본 판정 파일은 건드리지 않음)
+  2. data/collection/archive/s6_old_corpus/review_overrides.csv의 판정 변경 반영 (원본 판정 파일은 건드리지 않음)
      새_판정 = 제외(재점검) / 경계(보류) → 목록에서 뺌 (경계는 나중에 되살릴 수 있게 따로 셈)
      새_doc_period 가 있으면 doc_period를 바꾸고 사유를 period_basis에 남김
   3. 중복 제거: 같은 경로 또는 같은 파일 내용(md5)이면 먼저 나온 행만 남김
@@ -15,11 +15,11 @@
      / 전체분에서 수동다운로드 후보 → 수동다운로드 후보 / 그 밖 → 확보실패
   5. 정책 수와 문서 수를 따로 집계해 목표(정책 50 / PDF 100)와 비교 출력
 
-입력: data/full/accepted_candidates.csv, data/pilot/accepted_docs_v2.csv, data/current/accepted_current.csv(15번 결과 판정),
-      data/manual/accepted_manual.csv(사람이 브라우저로 받은 문서 판정, origin=manual),
-      data/review_overrides.csv
+입력: data/collection/archive/s4_search_full/accepted_candidates.csv, data/collection/archive/s3_search_pilot/accepted_docs_v2.csv, data/collection/archive/s5_search_current/accepted_current.csv(15번 결과 판정),
+      data/collection/archive/s6_old_corpus/manual/accepted_manual.csv(사람이 브라우저로 받은 문서 판정, origin=manual),
+      data/collection/archive/s6_old_corpus/review_overrides.csv
 중복 기준: (정책번호, 파일 md5). 같은 파일이 서로 다른 정책에 붙는 경우(JSON 항목이 둘인 같은 사업)는 각각 남김
-출력: data/accepted_docs.csv  (채택 문서 1행)
+출력: data/collection/archive/s6_old_corpus/accepted_docs.csv  (채택 문서 1행)
 
 실행 (프로젝트 루트, venv 켠 상태):
   python data_collection/13_merge_accepted.py

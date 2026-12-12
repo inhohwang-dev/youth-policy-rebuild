@@ -1,9 +1,9 @@
 """2단계 링크 조사 — 정책 링크가 실제로 무엇을 돌려주는지 분류한다.
 네트워크 요청은 이 파일에서만 한다. 원문 다운로드는 하지 않고 첨부 '후보'만 센다.
 
-입력: data/policies_scoped.jsonl
-출력: data/link_survey.csv     URL 1행. 한 줄씩 바로 기록하므로 끊겨도 다시 실행하면 이어받는다.
-      data/html/<url_id>.html  HTML 원문 (화면에는 출력하지 않음)
+입력: data/collection/01_api/policies_scoped.jsonl
+출력: data/collection/archive/s1_link_survey/link_survey.csv     URL 1행. 한 줄씩 바로 기록하므로 끊겨도 다시 실행하면 이어받는다.
+      data/collection/archive/s1_link_survey/html/<url_id>.html  HTML 원문 (화면에는 출력하지 않음)
 
 실행 예 (프로젝트 루트에서, venv 켠 상태):
   python data_collection/05_survey_links.py --limit 30          # 시범 실행

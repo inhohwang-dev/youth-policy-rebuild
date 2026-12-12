@@ -1,5 +1,5 @@
 """온통청년 API 구조 확인용 탐침. 호출 최대 6회, 출력은 구조와 건수만.
-결과 원본은 data/probe/ 에 저장한다."""
+결과 원본은 data/collection/01_api/probe/ 에 저장한다."""
 import json, os, time
 from pathlib import Path
 import requests
