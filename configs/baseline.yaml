@@ -21,7 +21,7 @@ filters:
 
 loader:       {name: null}
 preprocessor: {name: none}
-chunker:      {name: null, size: 500, overlap: 50}
+chunker:      {name: null, size: 800, overlap: 100}   # 근거: docs/HIGHLIGHTS.md 3.3
 embedder:     {name: null}
 vectorstore:  {name: null}
 retriever:    {name: null, top_k: 5}
