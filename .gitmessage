@@ -1,0 +1,18 @@
+
+
+# <타입>(<범위>): <제목 — 권장 20~40자, 최대 50자, 마침표 없이>
+#
+# (본문은 선택. 쓸 때는 아래 순서로, 제목과 한 줄 띄우기)
+# 왜: 이 변경이 필요한 이유 1~2줄
+#
+# - 무엇을 바꿨나 (2~5개)
+#
+# 검증: 어떻게 확인했나
+#
+# Refs: HANDOFF_NN
+#
+# 타입: feat fix refactor exp eval data docs test chore
+# 범위: loader chunker embedder retriever reranker generator
+#       config app collect handoff  (생략 가능)
+# 커밋 단위: 한 문장으로 설명되는 완결된 작업 하나 ("및/그리고"가 필요하면 나누기)
+# 규칙 전체: docs/COMMIT_CONVENTION.md

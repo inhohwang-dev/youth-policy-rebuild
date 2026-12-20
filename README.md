@@ -67,3 +67,14 @@ streamlit run app/streamlit_app.py       # 테스트 화면
 ```
 
 `.env.example`을 `.env`로 복사해 API 키를 채운다. `data/`는 git에 없으므로 따로 옮겨야 한다.
+
+## 개발 규칙 (커밋 전 자동 검사)
+
+```powershell
+pre-commit install --hook-type pre-commit --hook-type commit-msg   # 처음 한 번
+git config commit.template .gitmessage                             # 커밋 입력 틀
+pre-commit run --all-files                                         # 전체 검사 (선택)
+```
+
+커밋할 때 비밀값·금지 경로(`data/` 등)·큰 파일·줄 끝·ruff·커밋 메시지 형식을 자동으로 검사한다.
+메시지 규칙은 [COMMIT_CONVENTION.md](docs/COMMIT_CONVENTION.md), 전체 계획은 [GIT_AUTOMATION_PLAN.md](docs/GIT_AUTOMATION_PLAN.md)에 있다.

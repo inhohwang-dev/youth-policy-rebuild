@@ -1,0 +1,18 @@
+# 줄 끝 통일 — 규칙 근거: docs/GIT_AUTOMATION_PLAN.md (G절)
+# 텍스트 파일은 LF로 저장한다 (CI 리눅스와 맞춤, CRLF 경고 제거).
+* text=auto eol=lf
+
+# 윈도우 전용 스크립트만 CRLF
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# 바이너리 (변환하지 않음)
+*.pdf  binary
+*.hwp  binary
+*.hwpx binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.xlsx binary

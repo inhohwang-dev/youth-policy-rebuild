@@ -1,0 +1,79 @@
+# 커밋 전 자동 검사 설정 — 규칙 근거: docs/GIT_AUTOMATION_PLAN.md (H절)
+# 설치: pre-commit install --hook-type pre-commit --hook-type commit-msg
+# 전체 검사: pre-commit run --all-files
+#
+# 위험한 검사부터 순서대로 실행하고, 하나라도 실패하면 거기서 멈춘다(fail_fast).
+
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+fail_fast: true
+
+repos:
+  # ── H2 금지 경로 · H3 큰 파일 · H1 비밀값 ──────────────────────────
+  - repo: local
+    hooks:
+      - id: forbidden-paths
+        name: "H2 금지 경로 (data/ · artifacts/ · .env · PDF · HWP)"
+        language: fail
+        entry: "커밋하면 안 되는 파일입니다. 'git reset <파일>'로 빼 주세요."
+        files: '(?i)^(data/|artifacts/|\.env$)|\.(pdf|hwp|hwpx)$'
+        exclude: '(?i)^tests/fixtures/.*\.pdf$'
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        name: "H3 큰 파일 (1MB 초과)"
+        args: ["--maxkb=1000"]
+
+  - repo: local
+    hooks:
+      - id: check-secrets
+        name: "H1 비밀값 (.env 실제 값 대조 + 키 패턴)"
+        language: python
+        entry: python scripts/hooks/check_secrets.py
+        exclude: '^\.env\.example$'
+
+  # ── H5 파일 문법 · H4 공백·줄 끝 ────────────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+        name: "H5 YAML 문법"
+      - id: check-toml
+        name: "H5 TOML 문법"
+      - id: check-merge-conflict
+        name: "H5 병합 충돌 표시"
+      - id: check-case-conflict
+        name: "H5 대소문자만 다른 파일명"
+      - id: trailing-whitespace
+        name: "H4 줄 끝 공백"
+        args: ["--markdown-linebreak-ext=md"]
+      - id: end-of-file-fixer
+        name: "H4 파일 끝 줄바꿈"
+      - id: mixed-line-ending
+        name: "H4 줄 끝 LF 통일"
+        args: ["--fix=lf"]
+
+  # ── H6 ruff (대상: src/ tests/ scripts/ app/) ─────────────────────
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.9
+    hooks:
+      - id: ruff-check
+        name: "H6 ruff 검사"
+        args: ["--fix"]
+        files: '^(src|tests|scripts|app)/.*\.py$'
+      - id: ruff-format
+        name: "H6 ruff 정리"
+        files: '^(src|tests|scripts|app)/.*\.py$'
+
+  # ── H7 커밋 메시지 ──────────────────────────────────────────────
+  - repo: local
+    hooks:
+      - id: check-commit-msg
+        name: "H7 커밋 메시지 형식"
+        language: python
+        entry: python scripts/hooks/check_commit_msg.py
+        additional_dependencies: ['tomli; python_version < "3.11"']
+        stages: [commit-msg]
+        verbose: true  # 통과할 때도 40자 초과 경고가 보이도록

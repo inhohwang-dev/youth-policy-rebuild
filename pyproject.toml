@@ -21,7 +21,11 @@ dependencies = [
 # 부품 구현체 의존성(chromadb, sentence-transformers, openai 등)은 4번 작업에서 부품을 정하며 추가한다.
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = [
+    "pytest>=8",
+    "pre-commit>=4",
+    "ruff==0.16.9",  # .pre-commit-config.yaml의 ruff 버전과 맞춘다
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -29,3 +33,28 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+# ── ruff (근거: docs/GIT_AUTOMATION_PLAN.md R절) ──
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["data_collection", "data", "artifacts", "experiments"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP"]
+ignore = ["E501"]  # 줄 길이: 대부분 한국어 주석·문자열이고, 코드 줄은 ruff format이 줄인다
+
+[tool.ruff.lint.isort]
+known-first-party = ["youth_rag"]
+
+# ── 커밋 메시지 규칙 (근거: docs/COMMIT_CONVENTION.md) ──
+# scripts/hooks/check_commit_msg.py가 이 목록을 읽는다. 범위를 늘릴 때는 여기만 고친다.
+[tool.commit-convention]
+types = ["feat", "fix", "refactor", "exp", "eval", "data", "docs", "test", "chore"]
+scopes = [
+    "loader", "chunker", "embedder", "retriever", "reranker",
+    "generator", "config", "app", "collect", "handoff",
+]
+subject_max = 50
+subject_recommended = 40
+header_max = 72
