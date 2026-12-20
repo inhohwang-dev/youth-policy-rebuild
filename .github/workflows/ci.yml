@@ -31,9 +31,22 @@ jobs:
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
-      - run: uv pip install -e ".[dev]"
-      # PC에서 hook을 건너뛴 커밋도 여기서 잡는다 (H1~H6). CI에는 .env가 없어 H1은 키 패턴만 본다.
-      - run: pre-commit run --all-files --show-diff-on-failure
+      # lint는 프로젝트 패키지가 필요 없다. pre-commit만 설치해 streamlit 등 큰 설치를 피한다 (S5)
+      - run: uv pip install "pre-commit>=4"
+      # PR은 바뀐 파일만, main 병합은 전체 검사 (S4). CI에는 .env가 없어 H1은 키 패턴만 본다.
+      - name: pre-commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch -q --depth=1 origin "$BASE"
+            mapfile -t files < <(git diff --name-only --diff-filter=ACMR "$BASE" HEAD)
+            echo "검사할 파일 ${#files[@]}개"
+            if [ "${#files[@]}" -eq 0 ]; then echo "바뀐 파일 없음 (삭제만)"; exit 0; fi
+            pre-commit run --show-diff-on-failure --files "${files[@]}"
+          else
+            pre-commit run --all-files --show-diff-on-failure
+          fi
 
   test:
     name: test
@@ -41,12 +54,28 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      # 문서만 바뀐 PR은 테스트를 건너뛰되 검사는 "통과"로 끝낸다 (S6).
+      # paths 필터로 job 자체를 안 띄우면 병합 필수 검사가 영원히 대기하므로 쓰지 않는다.
+      - name: 바뀐 파일 확인
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git fetch -q --depth=1 origin "$BASE"
+          code=$(git diff --name-only "$BASE" HEAD | grep -vE '^docs/|\.md$|^\.github/ISSUE_TEMPLATE/' || true)
+          if [ -n "$code" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; else echo "문서만 바뀜 → 테스트 건너뜀"; echo "code=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.changes.outputs.code == 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           python-version: "3.11"
           activate-environment: true
-      - run: uv pip install -e ".[dev]"
-      - run: pytest -q
+          cache-dependency-glob: pyproject.toml
+      - if: steps.changes.outputs.code == 'true'
+        run: uv pip install -e ".[dev]"
+      # 무거운 테스트(slow: 모델·큰 파일, api: 외부 호출)는 PC에서만 (S1). 느린 테스트 10개를 로그에 출력 (S3)
+      - if: steps.changes.outputs.code == 'true'
+        run: pytest -q -m "not slow and not api" --durations=10
 
   pr-title:
     name: pr-title
