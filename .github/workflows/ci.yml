@@ -92,6 +92,11 @@ jobs:
       - env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: python scripts/hooks/check_commit_msg.py --title "$PR_TITLE"
+      # 번호 브랜치(feat/12-…)의 PR 본문에 Closes/Refs #12가 있는지 (C6-3). 본문도 환경 변수로만 넘긴다.
+      - env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BRANCH: ${{ github.head_ref }}
+        run: python scripts/hooks/check_commit_msg.py --pr-link "$BRANCH"
 
   secrets:
     name: secrets

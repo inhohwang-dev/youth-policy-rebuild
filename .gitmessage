@@ -9,7 +9,7 @@
 #
 # 검증: 어떻게 확인했나
 #
-# Refs: HANDOFF_NN
+# Refs: #이슈번호, HANDOFF_NN   (번호 브랜치 feat/12-… 는 #12 필수 — C6)
 #
 # 타입: feat fix refactor exp eval data docs test chore
 # 범위: loader chunker embedder retriever reranker generator
