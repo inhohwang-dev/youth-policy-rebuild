@@ -1,0 +1,45 @@
+name: 실험
+description: 설정을 바꿔 비교한다 (예 청크 크기, 로더 비교). 판정 기준은 실험 전에 정한다.
+labels: ["exp"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **실행 전에** 가설과 판정 기준을 적는다. 결과를 본 뒤 기준을 바꾸지 않는다.
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: 가설
+      description: 무엇이 왜 더 좋을 것이라고 예상하나. 근거(코퍼스 특징 등)를 함께 적는다.
+    validations:
+      required: true
+  - type: textarea
+    id: conditions
+    attributes:
+      label: 조건
+      description: 바꾸는 것(실험 축)과 고정하는 것. 설정 파일 이름.
+      placeholder: |
+        - 바꾸는 것:
+        - 고정하는 것:
+        - 설정 파일: configs/experiments/...
+    validations:
+      required: true
+  - type: textarea
+    id: metrics
+    attributes:
+      label: 지표
+      description: 무엇으로 비교하나. 평가셋(dev만 사용)과 지표 이름.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: 판정 기준
+      description: 어떤 결과가 나오면 무엇을 채택하나. 비겼을 때는 어떻게 정하나.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 결과와 원인 분석
+      description: 실험 후에 채운다. 결과 위치(experiments/...)도 적는다.

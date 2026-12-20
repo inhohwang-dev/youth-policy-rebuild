@@ -1,0 +1,2 @@
+# 양식 없는 빈 이슈를 막는다 (규칙: docs/GIT_AUTOMATION_PLAN.md I1)
+blank_issues_enabled: false

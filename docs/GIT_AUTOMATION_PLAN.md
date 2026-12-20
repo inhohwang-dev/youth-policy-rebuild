@@ -1,7 +1,7 @@
 # Git 자동화 계획
 
 - 작성일: 2026-12-20
-- 상태: **0단계·1단계 완료** (2026-12-20). 2단계 상세 규칙 작성 전
+- 상태: **0단계·1단계 완료** (2026-12-20). 2단계 규칙 추가, 3~5단계 진행 전
 - 저장소: [inhohwang-dev/youth-policy-rebuild](https://github.com/inhohwang-dev/youth-policy-rebuild) (공개)
 - 관련 문서: [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md), [HIGHLIGHTS.md](HIGHLIGHTS.md)
 
@@ -26,6 +26,9 @@
 | 제목 길이 | 최대 50자, 헤더 최대 72자. **평소에는 20~40자로 간결하게** (C4) |
 | AI 공동 작성자 표기 | **하지 않는다** (C9) |
 | 그 밖의 0단계 규칙 | 제안안 그대로 (H·G·R·T절) |
+| 이슈 작성 범위 | **꼭 필요한 경우만** — `feat`·`fix`·`exp`·`eval`·`data`는 이슈 필수, 작은 문서·설정 작업은 PR만 (I3) |
+| AI 리뷰 방식 | **Claude 공식 GitHub Action** (5단계, Anthropic API 키를 Secrets에 등록) |
+| main 보호 예외 | **관리자도 예외 없음** — 인수인계 문서·`data/` 작업도 브랜치 → PR로 올린다 (5단계) |
 | 커밋 단위 | 한 문장으로 설명되는 완결된 작업 하나 — 판단 기준 U1~U4, 본문 틀(왜 → 무엇 → 검증 → Refs). 자동 검사 없이 문서로만 둔다. 상세는 [COMMIT_CONVENTION.md](COMMIT_CONVENTION.md) |
 
 ## 3. 전체 단계
@@ -285,3 +288,50 @@ git config commit.template .gitmessage
 | V8 | 커밋할 때 CRLF 경고 | 더 이상 나오지 않음 |
 
 - V1~V3에서 쓴 시험용 파일은 커밋하지 않고 지운다(사용자 터미널에서 삭제).
+
+---
+
+# 2단계 상세 규칙 — 이슈와 브랜치
+
+## I. 이슈
+
+### I1. 이슈 양식 3종 (`.github/ISSUE_TEMPLATE/`)
+
+| 양식 | 파일 | 쓰는 때 | 적는 칸 | 자동 라벨 |
+|---|---|---|---|---|
+| 기능 | `feature.yml` | 새 부품·기능 | 목적 · 할 일 · 완료 기준 · 범위 | `feat` |
+| 버그 | `bug.yml` | 잘못 동작할 때 | 증상 · 재현 방법 · 기대 결과 · 환경 | `fix` |
+| 실험 | `experiment.yml` | 설정 비교 실험 | 가설 · 조건 · 지표 · 판정 기준 · 결과와 원인 분석 | `exp` |
+
+- 양식 없는 빈 이슈는 막는다 (`config.yml`의 `blank_issues_enabled: false`).
+- 실험 양식은 **가설과 판정 기준을 실행 전에** 적게 만든다. 결과를 본 뒤 기준을 바꾸지 않는다.
+- `eval`·`data` 이슈는 기능 양식으로 만들고 라벨만 바꾼다.
+
+### I2. 라벨
+
+- 종류 라벨 9개: 커밋 타입과 같다 (`feat` `fix` `refactor` `exp` `eval` `data` `docs` `test` `chore`).
+- 상태 라벨 1개: `blocked` — 다른 작업을 기다리는 중.
+- 범위(loader 등)는 라벨로 만들지 않는다. 이슈 제목과 양식의 범위 칸으로 충분하다.
+- GitHub 기본 라벨(`bug`, `enhancement` 등)은 그대로 둔다(정리 여부는 따로 정한다).
+
+### I3. 이슈를 만드는 경우 (사용자 결정: 꼭 필요한 경우만)
+
+| 이슈 필수 | 이슈 없이 PR만 |
+|---|---|
+| `feat` `fix` `exp` `eval` `data` | `docs` `chore` `test` `refactor`의 작은 작업 |
+
+- 이유: 작은 문서 수정까지 이슈를 만들면 기록만 늘고 이슈 목록을 읽기 어려워진다.
+- 작은 작업이라도 여러 PR에 걸치거나, 나중에 근거로 다시 찾아볼 결정이 들어 있으면 이슈를 만든다.
+
+## B. 브랜치
+
+### B1. 이름: `<타입>/<이슈번호>-<짧은-영문-설명>`
+
+| 경우 | 예 |
+|---|---|
+| 이슈 있음 | `feat/12-pymupdf-loader`, `exp/15-chunk-size` |
+| 이슈 없음 | `docs/git-plan-stage1`, `chore/git-stage2-issues` |
+
+- 타입은 커밋 타입 9개 중 하나. 설명은 영문 소문자와 하이픈, 2~4단어.
+- 브랜치 하나 = PR 하나. 병합한 브랜치는 지운다(5단계에서 자동 삭제 설정).
+- 이슈 화면 오른쪽 **Development → Create a branch**로 만들면 이슈와 브랜치가 연결된다. 클로드가 클라우드에서 만들 때는 PR 본문의 `Closes #번호`로 연결한다(3단계).
