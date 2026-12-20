@@ -1,7 +1,8 @@
 # Git 자동화 계획
 
 - 작성일: 2026-12-20
-- 상태: **0단계 규칙 확정**, 구현 전(파일 생성은 별도 승인 후 진행)
+- 상태: **0단계·1단계 완료** (2026-12-20). 2단계 상세 규칙 작성 전
+- 저장소: [inhohwang-dev/youth-policy-rebuild](https://github.com/inhohwang-dev/youth-policy-rebuild) (공개)
 - 관련 문서: [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md), [HIGHLIGHTS.md](HIGHLIGHTS.md)
 
 ## 1. 목적
@@ -31,8 +32,8 @@
 
 | 단계 | 내용 | GitHub 필요 | 시점 |
 |---|---|---|---|
-| 0 | 로컬 검사(pre-commit) + 커밋 메시지 규칙 | 아니요 | 지금 |
-| 1 | 전체 이력 비밀값 검사(gitleaks) → 공개 저장소 생성 → 첫 push | 예 | 0단계 후 |
+| 0 | 로컬 검사(pre-commit) + 커밋 메시지 규칙 | 아니요 | **완료** (2026-12-20) |
+| 1 | 전체 이력 비밀값 검사(gitleaks) → 공개 저장소 생성 → 첫 push | 예 | **완료** (2026-12-20) |
 | 2 | 이슈 양식(기능·버그·실험), 라벨, 브랜치 이름 규칙, `gh issue develop` | 예 | 1단계 후 |
 | 3 | PR 양식, PR 제목 형식 검사, `Closes #N`으로 이슈 자동 닫기 | 예 | 〃 |
 | 4 | CI(GitHub Actions): ruff·pytest·메시지 검사·gitleaks | 예 | 〃 |
@@ -40,6 +41,20 @@
 | 6 | CD: Docker 이미지 빌드 → 배포 | 예 | 프로젝트 종료 후 결정 |
 
 - 2~5단계의 상세 규칙은 0단계가 끝난 뒤 이 문서에 추가한다.
+
+### 1단계 결과 (2026-12-20)
+
+| 확인 | 결과 |
+|---|---|
+| 전체 이력 비밀값 검사 (gitleaks 8.30.1, 키 패턴, 금지 경로, 1MB 초과 파일) | 모두 0건 |
+| 공개 저장소 생성·첫 push | 완료 — `inhohwang-dev/youth-policy-rebuild` |
+| 올라가면 안 되는 파일 (`data/`·`.env`·`artifacts/`) | 저장소에 없음 |
+| 커밋 작성자 메일 | 모두 GitHub noreply 메일 |
+| README 화면 (한글·표) | 정상 표시 |
+| 클라우드(리눅스)에서 설치 → `pre-commit run --all-files` → `pytest` | 모두 통과 (70 통과, 1 건너뜀) |
+
+- `.env` 실제 값 대조 검사는 사용자 결정으로 건너뛰었다. 형태가 정해지지 않은 키(온통청년·네이버)는 gitleaks가 놓칠 수 있다는 한계가 남는다.
+- 이후 작업 방식: 클로드가 클라우드에서 브랜치·커밋·push·PR을 만들고, 사용자가 GitHub에서 리뷰·병합한다. `data/`가 필요한 작업은 PC에서 커밋한다.
 - 혼자 개발하므로 GitHub의 "승인 1명 필수"는 쓸 수 없다(PR 작성자는 자기 PR을 승인할 수 없다). 대신 AI 리뷰 + 본인 체크리스트 + CI 통과 필수로 대체한다.
 - CI 서버에는 `data/`가 없으므로, 테스트는 작은 테스트용 PDF(`tests/fixtures/`)로 돌게 만든다. 실제 코퍼스로 하는 RAG 성능 평가는 CI에 넣지 않고 PC에서 실험으로 돌린다.
 
