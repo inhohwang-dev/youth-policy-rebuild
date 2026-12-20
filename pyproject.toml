@@ -33,6 +33,11 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = "--strict-markers"  # 등록하지 않은 표시는 오류 (오타 방지)
+markers = [
+    "slow: 모델·큰 파일을 쓰는 무거운 테스트 — PR CI에서 제외, PC에서만 실행",
+    "api: 외부 API를 호출하는 테스트 — PR CI에서 제외, PC에서만 실행",
+]
 
 # ── ruff (근거: docs/GIT_AUTOMATION_PLAN.md R절) ──
 [tool.ruff]
