@@ -27,7 +27,7 @@
 | AI 공동 작성자 표기 | **하지 않는다** (C9) |
 | 그 밖의 0단계 규칙 | 제안안 그대로 (H·G·R·T절) |
 | 이슈 작성 범위 | **꼭 필요한 경우만** — `feat`·`fix`·`exp`·`eval`·`data`는 이슈 필수, 작은 문서·설정 작업은 PR만 (I3) |
-| AI 리뷰 방식 | **Claude 공식 GitHub Action** (5단계, Anthropic API 키를 Secrets에 등록) |
+| AI 리뷰 방식 | **Claude 공식 GitHub Action** (5단계). 인증은 **Workload Identity Federation** — 저장된 API 키 없이 실행마다 짧게 쓰는 토큰. 비용은 Max 요금제 월 API 크레딧 범위 |
 | main 보호 예외 | **관리자도 예외 없음** — 인수인계 문서·`data/` 작업도 브랜치 → PR로 올린다 (5단계) |
 | 커밋 단위 | 한 문장으로 설명되는 완결된 작업 하나 — 판단 기준 U1~U4, 본문 틀(왜 → 무엇 → 검증 → Refs). 자동 검사 없이 문서로만 둔다. 상세는 [COMMIT_CONVENTION.md](COMMIT_CONVENTION.md) |
 
@@ -432,3 +432,41 @@ PR을 열면 본문에 자동으로 채워진다. 순서: **왜 → 무엇 → �
 - **시간 목표**: PR CI 전체 **2분 이내**. 3분을 넘기 시작하면 규칙을 다시 검토한다(병렬 테스트 `pytest-xdist` 등).
 - **상한**: 각 job `timeout-minutes` 설정 — 멈춘 검사가 끝없이 돌지 않게 한다.
 - 이미 적용: 검사 4개 동시 실행, 새 push 시 이전 실행 취소, gitleaks는 PR 범위 커밋만.
+
+---
+
+# 5단계 상세 규칙 — AI 리뷰
+
+## A. AI 자동 리뷰 (`.github/workflows/ai-review.yml`)
+
+| 규칙 | 내용 |
+|---|---|
+| A1 리뷰 시점 | PR을 **처음 열 때 한 번**(reopened·ready_for_review 포함). 다시 받으려면 PR에 `@claude` 댓글. push할 때마다 돌지 않는다 |
+| A2 건너뛰는 PR | 초안(Draft) PR, 문서(`docs/`·`*.md`)만 바꾼 PR |
+| A3 리뷰 범위 | **바뀐 부분(diff)만** 읽는다 |
+| A4-1 대화 횟수 | 최대 **8턴** (`--max-turns 8`) — 토큰을 직접 막는 장치 |
+| A4-2 도구 제한 | `gh pr diff`·`gh pr view`·코멘트 쓰기(요약·줄 단위)만 허용. 저장소 파일을 열 수 없어 읽는 양이 diff 크기로 고정된다 |
+| A4-3 큰 PR | 바뀐 줄이 **600줄**을 넘으면 자동 리뷰를 생략하고 안내 댓글만 남긴다. `@claude`로 직접 요청하면 리뷰한다 |
+| A4-4 제한 시간 | **5분** — 멈췄을 때 끊는 안전장치 |
+| A4-5 비용 상한 | Max 요금제 월 API 크레딧. 콘솔에 결제 수단·자동 충전을 등록하지 않아, 크레딧이 떨어지면 리뷰만 멈추고 추가 청구는 없다 |
+| A5 병합 조건 | **넣지 않는다.** 리뷰가 실패해도 병합을 막지 않는다 |
+| A6 리뷰 기준 | 버그·예외·테스트 누락 / 비밀값·`data/` 혼입 / 재현성 / 실험 규칙(test 셋 금지, 판정 기준 사전 기록) / 커밋·PR 규칙 / 무거운 테스트 표시 |
+| A7 출력 | 줄 단위 코멘트 + 요약 1개, 심각도 🔴 필수 / 🟡 권장 / 💬 참고, 한국어 |
+| A8 권한 | `contents: read`, `pull-requests: write`(코멘트), `id-token: write`(인증). 코드 수정·push 불가 |
+| A9 리뷰어 | Claude GitHub 앱(`claude` 봇) |
+
+- 모델: Sonnet 계열(`claude-sonnet-5-5`) — 리뷰는 빠르게 자주 돌아야 하므로 시간·비용을 우선했다.
+- 600줄·8턴은 처음 값이다. 첫 리뷰의 실제 시간·사용량을 보고 조정한다.
+
+### A10. 인증: Workload Identity Federation (2026-12-20)
+
+| 항목 | 값 |
+|---|---|
+| 방식 | GitHub Actions OIDC 토큰 → Anthropic 단기 토큰 교환. **GitHub Secrets에 API 키를 저장하지 않는다** |
+| 콘솔 규칙 | `github-ai-review` — GitHub 소유자 `inhohwang-dev`(숫자 ID 114664820), 저장소 `youth-policy-rebuild`, 포크 PR 제외, 워크스페이스 1개로 제한 |
+| 서비스 계정 | `github-ai-review` — API 호출 권한만 |
+| 식별자 | 규칙·조직·서비스 계정·워크스페이스 ID는 비밀값이 아니므로 workflow 파일에 그대로 적는다 |
+| 연결 확인 | 임시 브랜치의 콘솔 테스트 workflow로 인증·호출 성공 확인(2026-12-20) |
+
+- 공개 저장소라서 키를 아예 두지 않는 쪽을 골랐다. 유출될 정적 키가 없고, 토큰은 짧게 쓰고 사라지며, 이 저장소의 실행만 받을 수 있다.
+- 한계: 줄 단위 코멘트를 올리기 전 한 번 더 거르는 부가 기능(`classify_inline_comments`)은 API 키에서만 동작해 빠진다.
