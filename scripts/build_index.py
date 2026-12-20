@@ -1,8 +1,10 @@
 """색인 만들기. 사용: python scripts/build_index.py --config configs/baseline.yaml"""
+
 import argparse
 import sys
 
 import _bootstrap  # noqa: F401
+
 from youth_rag.config import load_config
 from youth_rag.pipelines import PipelineNotReady
 from youth_rag.pipelines.indexing import build_index

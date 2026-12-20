@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from youth_rag.metadata.filters import FilterSpec
 from youth_rag.schema import Chunk, ScoredChunk
@@ -11,7 +11,9 @@ class BaseVectorStore(ABC):
     def add(self, chunks: list[Chunk], vectors: list[list[float]]) -> None: ...
 
     @abstractmethod
-    def search(self, vector: list[float], top_k: int, filters: Optional[FilterSpec] = None) -> list[ScoredChunk]:
+    def search(
+        self, vector: list[float], top_k: int, filters: FilterSpec | None = None
+    ) -> list[ScoredChunk]:
         """hard filter만 적용한다. soft filter는 retriever/재정렬 단계에서."""
 
     @abstractmethod

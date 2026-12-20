@@ -3,6 +3,7 @@
 벡터 DB에는 필터에 쓰는 값만 넣고, 나머지는 plcyNo·doc_id로 두 표에서 조회한다.
 벡터 DB는 None을 받지 않는 경우가 많아 빈 나이는 -1, 빈 문자열은 ""로 넣는다(-1·""는 '제한 없음' = 통과).
 """
+
 from __future__ import annotations
 
 import csv
@@ -10,7 +11,15 @@ from pathlib import Path
 from typing import Any
 
 HARD = ("plcyNo", "lclsfNm", "scope", "version", "version_status")
-SOFT = ("mclsfNm", "doc_role", "apply_status_asof", "aplyPrdSeCd", "age_min", "age_max", "meta_conflict")
+SOFT = (
+    "mclsfNm",
+    "doc_role",
+    "apply_status_asof",
+    "aplyPrdSeCd",
+    "age_min",
+    "age_max",
+    "meta_conflict",
+)
 LINK = ("doc_id", "policy_id")
 INT_FIELDS = ("version", "age_min", "age_max")
 

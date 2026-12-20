@@ -1,4 +1,5 @@
 """청크 메타데이터 변환 (빈 값 처리). 실제 data/raw/metadata가 있으면 54행 전부 변환되는지도 확인."""
+
 import pytest
 
 from youth_rag.metadata.corpus import HARD, SOFT, chunk_metadata, load_tables
@@ -6,8 +7,10 @@ from youth_rag.utils.paths import ROOT
 
 
 def test_empty_values():
-    m = chunk_metadata({"doc_id": "P01-1", "version": "2026", "version_status": "latest"},
-                       {"plcyNo": "1", "age_min": "", "age_max": "34", "meta_conflict": "N"})
+    m = chunk_metadata(
+        {"doc_id": "P01-1", "version": "2026", "version_status": "latest"},
+        {"plcyNo": "1", "age_min": "", "age_max": "34", "meta_conflict": "N"},
+    )
     assert m["age_min"] == -1 and m["age_max"] == 34 and m["version"] == 2026
     assert m["scope"] == "" and None not in m.values()
 

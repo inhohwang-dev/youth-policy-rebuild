@@ -1,5 +1,4 @@
 from abc import ABC, abstractmethod
-from typing import Optional
 
 from youth_rag.metadata.filters import FilterSpec
 from youth_rag.schema import ScoredChunk
@@ -12,4 +11,4 @@ class BaseRetriever(ABC):
         self.top_k = top_k
 
     @abstractmethod
-    def retrieve(self, query: str, filters: Optional[FilterSpec] = None) -> list[ScoredChunk]: ...
+    def retrieve(self, query: str, filters: FilterSpec | None = None) -> list[ScoredChunk]: ...

@@ -3,10 +3,12 @@
 사용: python scripts/run_experiment.py --check            (configs 전부)
       python scripts/run_experiment.py --check a.yaml b.yaml
 """
+
 import argparse
 import sys
 
 import _bootstrap  # noqa: F401
+
 from youth_rag.config import list_configs, load_config
 
 ap = argparse.ArgumentParser()
@@ -16,6 +18,8 @@ a = ap.parse_args()
 paths = a.configs or list_configs()
 for p in paths:
     cfg = load_config(p)
-    print(f"OK  {cfg.name:<20} chunk_id={cfg.chunk_id()}  index_id={cfg.index_id()}  미정={cfg.unset_components()}")
+    print(
+        f"OK  {cfg.name:<20} chunk_id={cfg.chunk_id()}  index_id={cfg.index_id()}  미정={cfg.unset_components()}"
+    )
 if not a.check:
     sys.exit("[미구현] 실험 실행은 4번 작업에서 구현한다. 지금은 --check만 사용할 수 있다.")

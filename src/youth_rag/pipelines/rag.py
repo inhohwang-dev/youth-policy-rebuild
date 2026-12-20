@@ -1,4 +1,5 @@
 """질의응답: 질문 → 조건 추출 → hard filter 검색 → soft 재정렬 → 리랭크 → 답변(PDF 기준)."""
+
 from __future__ import annotations
 
 from youth_rag import registry
@@ -22,18 +23,30 @@ class RAGPipeline:
         self.cfg = cfg
         embedder = registry.build("embedder", cfg.embedder.name, cfg.embedder.params)
         store = registry.get("vectorstore", cfg.vectorstore.name).load(
-            cfg.data.resolve("indexes") / cfg.index_id(), **cfg.vectorstore.params)
-        self.retriever = registry.build("retriever", cfg.retriever.name, cfg.retriever.params,
-                                        embedder=embedder, vectorstore=store)
+            cfg.data.resolve("indexes") / cfg.index_id(), **cfg.vectorstore.params
+        )
+        self.retriever = registry.build(
+            "retriever",
+            cfg.retriever.name,
+            cfg.retriever.params,
+            embedder=embedder,
+            vectorstore=store,
+        )
         self.reranker = registry.build("reranker", cfg.reranker.name, cfg.reranker.params)
         self.generator = registry.build("generator", cfg.generator.name, cfg.generator.params)
-        self.extractor = registry.build("query_extractor", cfg.query_extractor.name, cfg.query_extractor.params)
+        self.extractor = registry.build(
+            "query_extractor", cfg.query_extractor.name, cfg.query_extractor.params
+        )
 
     def _filters(self, cond) -> FilterSpec:
         spec = self.extractor.to_filters(cond)
         f = self.cfg.filters
         hard = list(spec.hard) if f.use_hard else []
-        if f.use_hard and f.version_status == "latest" and not any(c.field == "version_status" for c in hard):
+        if (
+            f.use_hard
+            and f.version_status == "latest"
+            and not any(c.field == "version_status" for c in hard)
+        ):
             hard.append(Condition("version_status", "eq", "latest"))
         return FilterSpec(hard=hard, soft=list(spec.soft) if f.use_soft else [])
 
@@ -50,5 +63,11 @@ class RAGPipeline:
             hits = self.reranker.rerank(question, hits)
         with t.step("generation"):
             text = self.generator.generate(question, hits)
-        return Answer(question=question, text=text, contexts=hits, conditions=cond.values,
-                      filters=filters.to_dict(), timings=t.timings)
+        return Answer(
+            question=question,
+            text=text,
+            contexts=hits,
+            conditions=cond.values,
+            filters=filters.to_dict(),
+            timings=t.timings,
+        )

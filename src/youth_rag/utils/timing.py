@@ -1,4 +1,5 @@
 """단계별 소요 시간 기록. Answer.timings에 담아 Latency 비교에 쓴다."""
+
 import time
 from contextlib import contextmanager
 

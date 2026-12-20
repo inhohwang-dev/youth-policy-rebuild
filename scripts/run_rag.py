@@ -1,10 +1,12 @@
 """질문 하나에 답하기. 사용: python scripts/run_rag.py --config configs/baseline.yaml --q "질문" """
+
 import argparse
 import json
 import sys
 from dataclasses import asdict
 
 import _bootstrap  # noqa: F401
+
 from youth_rag.config import load_config
 from youth_rag.pipelines import PipelineNotReady
 from youth_rag.pipelines.rag import RAGPipeline

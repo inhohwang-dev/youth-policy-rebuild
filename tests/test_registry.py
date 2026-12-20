@@ -1,4 +1,5 @@
 """레지스트리: 등록·이름으로 생성·오류 메시지."""
+
 import pytest
 
 from youth_rag import registry

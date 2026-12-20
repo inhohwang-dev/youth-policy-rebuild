@@ -3,9 +3,11 @@
 구현체에 @register("loader", "pymupdf")를 붙여 등록하면, 설정 파일의 `loader: {name: pymupdf}`로 찾아 만든다.
 파이프라인 코드는 구현체 이름을 모른다. 부품 교체 = 설정 파일의 name 한 줄 변경.
 """
+
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 KINDS = (
     "loader",
@@ -32,7 +34,9 @@ def register(kind: str, name: str) -> Callable[[type], type]:
 
     def deco(cls: type) -> type:
         if name in _REGISTRY[kind]:
-            raise ValueError(f"{kind} '{name}'이(가) 이미 등록되어 있음: {_REGISTRY[kind][name].__name__}")
+            raise ValueError(
+                f"{kind} '{name}'이(가) 이미 등록되어 있음: {_REGISTRY[kind][name].__name__}"
+            )
         _REGISTRY[kind][name] = cls
         cls.registry_name = name
         return cls
@@ -61,6 +65,13 @@ def build(kind: str, name: str, params: dict[str, Any] | None = None, **deps: An
 def load_builtins() -> None:
     """기본 구현체 모듈을 불러와 등록한다. 구현체를 추가하면 각 패키지 __init__.py에서 import한다."""
     from youth_rag import (  # noqa: F401
-        chunking, embeddings, generation, loaders, preprocessing,
-        query, rerankers, retrievers, vectorstores,
+        chunking,
+        embeddings,
+        generation,
+        loaders,
+        preprocessing,
+        query,
+        rerankers,
+        retrievers,
+        vectorstores,
     )

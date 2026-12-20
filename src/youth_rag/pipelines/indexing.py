@@ -3,6 +3,7 @@
 구현체가 아직 없어 실제 실행 검증은 4번 작업(베이스라인 구현)에서 한다.
 공유 문서(일상돌봄, documents.csv 2행)는 문서 행마다 청크를 따로 만든다(정책별 plcyNo를 붙이기 위함, 잠정).
 """
+
 from __future__ import annotations
 
 import json
@@ -37,9 +38,15 @@ def build_index(cfg: RAGConfig) -> dict:
     timer, all_chunks = Timer(), []
     with timer.step("parse+chunk"):
         for row in doc_rows:
-            pages = _load_cached(loader, cfg.data.resolve("raw_pdf") / row["file"], parsed_dir / f"{row['doc_id']}.jsonl")
+            pages = _load_cached(
+                loader,
+                cfg.data.resolve("raw_pdf") / row["file"],
+                parsed_dir / f"{row['doc_id']}.jsonl",
+            )
             meta = chunk_metadata(row, policies[row["plcyNo"]])
-            docs = [Document(row["doc_id"], p.page, p.text, {**meta, "page": p.page}) for p in pages]
+            docs = [
+                Document(row["doc_id"], p.page, p.text, {**meta, "page": p.page}) for p in pages
+            ]
             all_chunks += chunker.split(pre.process(docs))
     with timer.step("embed"):
         vectors = embedder.embed_documents([c.text for c in all_chunks])
@@ -57,7 +64,12 @@ def build_index(cfg: RAGConfig) -> dict:
 def _load_cached(loader, pdf_path, cache_path) -> list[Document]:
     """같은 로더로 이미 파싱한 문서는 data/parsed/{loader}/에서 다시 읽는다."""
     if cache_path.exists():
-        return [Document(**json.loads(line)) for line in cache_path.read_text(encoding="utf-8").splitlines()]
+        return [
+            Document(**json.loads(line))
+            for line in cache_path.read_text(encoding="utf-8").splitlines()
+        ]
     pages = loader.load(pdf_path)
-    cache_path.write_text("\n".join(json.dumps(asdict(p), ensure_ascii=False) for p in pages), encoding="utf-8")
+    cache_path.write_text(
+        "\n".join(json.dumps(asdict(p), ensure_ascii=False) for p in pages), encoding="utf-8"
+    )
     return pages

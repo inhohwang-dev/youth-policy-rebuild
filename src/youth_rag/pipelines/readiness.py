@@ -1,4 +1,5 @@
 """설정에 적힌 부품이 실제로 준비됐는지(이름이 정해졌고 등록돼 있는지) 확인한다."""
+
 from __future__ import annotations
 
 from youth_rag import registry
@@ -23,5 +24,7 @@ def check_ready(cfg: RAGConfig, parts: tuple[str, ...]) -> list[str]:
         if name is None:
             problems.append(f"{part}: 설정에서 아직 정하지 않음 (name: null)")
         elif name not in registry.available(part):
-            problems.append(f"{part}: '{name}' 구현체가 등록되지 않음 (등록된 것: {registry.available(part) or '없음'})")
+            problems.append(
+                f"{part}: '{name}' 구현체가 등록되지 않음 (등록된 것: {registry.available(part) or '없음'})"
+            )
     return problems

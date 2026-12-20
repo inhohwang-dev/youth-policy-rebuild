@@ -1,12 +1,11 @@
 from abc import ABC, abstractmethod
-from typing import Optional
 
 from youth_rag.registry import register
 from youth_rag.schema import ScoredChunk
 
 
 class BaseReranker(ABC):
-    def __init__(self, top_k: Optional[int] = None, **kwargs):
+    def __init__(self, top_k: int | None = None, **kwargs):
         self.top_k = top_k
 
     @abstractmethod

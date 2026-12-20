@@ -8,14 +8,24 @@ hard/soft 구분 (docs/METADATA_SCHEMA.md 4장)
 - hard: 조건에 안 맞으면 검색 전에 뺀다. PDF와 충돌할 여지가 없는 값만.
 - soft: 빼지 않고 재정렬 단계에서 점수를 조정한다. 애매하거나 PDF와 다를 수 있는 값.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
 HARD_FIELDS = frozenset({"plcyNo", "lclsfNm", "scope", "version", "version_status"})
-SOFT_FIELDS = frozenset({"mclsfNm", "doc_role", "apply_status_asof", "aplyPrdSeCd",
-                         "age_min", "age_max", "meta_conflict"})
+SOFT_FIELDS = frozenset(
+    {
+        "mclsfNm",
+        "doc_role",
+        "apply_status_asof",
+        "aplyPrdSeCd",
+        "age_min",
+        "age_max",
+        "meta_conflict",
+    }
+)
 
 Op = Literal["eq", "ne", "in", "gte", "lte"]
 
@@ -53,9 +63,13 @@ class FilterSpec:
         bad_h = [c.field for c in self.hard if c.field not in HARD_FIELDS]
         bad_s = [c.field for c in self.soft if c.field not in SOFT_FIELDS]
         if bad_h:
-            raise ValueError(f"hard filter에 쓸 수 없는 필드: {bad_h} (가능: {sorted(HARD_FIELDS)})")
+            raise ValueError(
+                f"hard filter에 쓸 수 없는 필드: {bad_h} (가능: {sorted(HARD_FIELDS)})"
+            )
         if bad_s:
-            raise ValueError(f"soft filter에 쓸 수 없는 필드: {bad_s} (가능: {sorted(SOFT_FIELDS)})")
+            raise ValueError(
+                f"soft filter에 쓸 수 없는 필드: {bad_s} (가능: {sorted(SOFT_FIELDS)})"
+            )
 
     def match_hard(self, meta: dict[str, Any]) -> bool:
         return all(c.match(meta) for c in self.hard)

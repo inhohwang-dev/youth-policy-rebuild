@@ -24,6 +24,7 @@
 글자가 얹힌 글 상자 배경(그림 안에서 글자가 추출됨). 스캔 판정은 장식을 빼기 전 면적(image_raw)으로 한다.
 이 분류는 후보일 뿐이다. 최종 종류는 정답 전사 때 두 전사자의 의견이 같을 때 확정한다.
 """
+
 import argparse
 import base64
 import collections
@@ -41,43 +42,59 @@ ROOT = Path(__file__).resolve().parents[1]
 SEED = 42
 
 # ── 기준값 (검토 후 여기만 고치면 된다) ─────────────────────────────
-INK_BLANK = 0.003       # 잉크 비율이 이보다 작으면 빈 쪽
-INK_THRESHOLD = 200     # 회색조 0~255 중 이 값보다 어두우면 잉크로 센다
-SCAN_MAX_CHARS = 50     # 글자(공백 제외)가 이보다 적고 내용이 있으면 스캔
-SCAN_MIN_IMAGE = 0.5    #   └ 그림이 쪽의 이 비율 이상을 덮거나
-SCAN_MIN_INK = 0.02     #   └ 잉크 비율이 이 이상이면 내용 있음
-COVER_MAX_CHARS = 60    # 표 없이 글자가 이보다 적으면 표지·간지
-TABLE_MIN_ROWS = 2      # 이보다 작은 표(안내 상자 등)는 표로 보지 않는다
+INK_BLANK = 0.003  # 잉크 비율이 이보다 작으면 빈 쪽
+INK_THRESHOLD = 200  # 회색조 0~255 중 이 값보다 어두우면 잉크로 센다
+SCAN_MAX_CHARS = 50  # 글자(공백 제외)가 이보다 적고 내용이 있으면 스캔
+SCAN_MIN_IMAGE = 0.5  #   └ 그림이 쪽의 이 비율 이상을 덮거나
+SCAN_MIN_INK = 0.02  #   └ 잉크 비율이 이 이상이면 내용 있음
+COVER_MAX_CHARS = 60  # 표 없이 글자가 이보다 적으면 표지·간지
+TABLE_MIN_ROWS = 2  # 이보다 작은 표(안내 상자 등)는 표로 보지 않는다
 TABLE_MIN_COLS = 2
-IMAGE_MIN_AREA = 0.10   # 쪽 면적의 이 비율 이상인 그림만 '큰 그림'
-IMAGE_EDGE = 0.10       # 그림 중심이 위·아래 이 비율 안쪽이면 머리말·바닥글 장식으로 본다
-DECOR_REPEAT = 0.3      # 같은 자리 그림이 문서 쪽의 이 비율 이상에 나오면 반복 장식
-DECOR_MIN_PAGES = 5     #   └ 이 쪽 수 미만 문서는 반복 장식 판정을 하지 않는다
-DECOR_GRID = 10         #   └ 그림 자리를 비교할 때 좌표를 이 pt 단위로 반올림
-EDGE_STRIP = 0.15       # 폭(또는 높이)이 쪽의 이 비율 미만이고
-EDGE_TOUCH = 0.05       #   └ 가장자리에서 이 비율 안에 붙은 그림은 띠 장식
-BG_MIN_AREA = 0.5       # 쪽의 이 비율 이상을 덮는 그림 위에
-BG_MIN_CHARS = 300      #   └ 글자가 이 수 이상 있으면 배경으로 본다
-BANNER_MIN_W = 0.8      # 폭이 쪽의 이 비율 이상이고
-BANNER_MAX_H = 0.2      #   └ 높이가 이 비율 미만인 그림은 제목 띠 장식
+IMAGE_MIN_AREA = 0.10  # 쪽 면적의 이 비율 이상인 그림만 '큰 그림'
+IMAGE_EDGE = 0.10  # 그림 중심이 위·아래 이 비율 안쪽이면 머리말·바닥글 장식으로 본다
+DECOR_REPEAT = 0.3  # 같은 자리 그림이 문서 쪽의 이 비율 이상에 나오면 반복 장식
+DECOR_MIN_PAGES = 5  #   └ 이 쪽 수 미만 문서는 반복 장식 판정을 하지 않는다
+DECOR_GRID = 10  #   └ 그림 자리를 비교할 때 좌표를 이 pt 단위로 반올림
+EDGE_STRIP = 0.15  # 폭(또는 높이)이 쪽의 이 비율 미만이고
+EDGE_TOUCH = 0.05  #   └ 가장자리에서 이 비율 안에 붙은 그림은 띠 장식
+BG_MIN_AREA = 0.5  # 쪽의 이 비율 이상을 덮는 그림 위에
+BG_MIN_CHARS = 300  #   └ 글자가 이 수 이상 있으면 배경으로 본다
+BANNER_MIN_W = 0.8  # 폭이 쪽의 이 비율 이상이고
+BANNER_MAX_H = 0.2  #   └ 높이가 이 비율 미만인 그림은 제목 띠 장식
 TOP_BANNER_MAX_H = 0.3  # 폭 BANNER_MIN_W 이상이고 위쪽 가장자리(EDGE_TOUCH)에 붙은 그림은 이 높이 미만까지 장 제목 띠
-TEXTBOX_MIN_CHARS = 50  # 그림 안에서 추출되는 글자가 이 수 이상이면 글 상자 배경 (그림 위에 진짜 글자가 얹힘)
-TOC_MIN_ROWS = 4        # 목차: 쪽 번호로 끝나는 줄이 이 수 이상이고
-TOC_MIN_SHARE = 0.6     #   └ 전체 줄의 이 비율 이상이며
-TOC_MIN_ORDER = 0.8     #   └ 쪽 번호가 이 비율 이상 커지는 순서이고
-TOC_STRONG_ROWS = 8     #   └ '목차' 글자나 점선이 없으면 이 줄 수 이상이어야 한다
-MULTICOL_MIN_CHARS = 150    # 다단: 왼쪽·오른쪽 각각 이 글자 수 이상
+TEXTBOX_MIN_CHARS = (
+    50  # 그림 안에서 추출되는 글자가 이 수 이상이면 글 상자 배경 (그림 위에 진짜 글자가 얹힘)
+)
+TOC_MIN_ROWS = 4  # 목차: 쪽 번호로 끝나는 줄이 이 수 이상이고
+TOC_MIN_SHARE = 0.6  #   └ 전체 줄의 이 비율 이상이며
+TOC_MIN_ORDER = 0.8  #   └ 쪽 번호가 이 비율 이상 커지는 순서이고
+TOC_STRONG_ROWS = 8  #   └ '목차' 글자나 점선이 없으면 이 줄 수 이상이어야 한다
+MULTICOL_MIN_CHARS = 150  # 다단: 왼쪽·오른쪽 각각 이 글자 수 이상
 MULTICOL_MIN_OVERLAP = 0.3  #   └ 두 단이 세로로 쪽 높이의 이 비율 이상 겹침
-HIER_MIN_LINES = 3      # 개조식 줄 최소 수
-HIER_MIN_KINDS = 2      # 개조식 기호 종류 최소 수
-DOC_CAP = 5             # 표본 추출 때 문서당 최대 쪽 수 (요약표의 '뽑을 수 있는 최대' 계산용)
+HIER_MIN_LINES = 3  # 개조식 줄 최소 수
+HIER_MIN_KINDS = 2  # 개조식 기호 종류 최소 수
+DOC_CAP = 5  # 표본 추출 때 문서당 최대 쪽 수 (요약표의 '뽑을 수 있는 최대' 계산용)
 N_TYPICAL, N_BORDER = 4, 4
 PREVIEW_DPI = 70
 
-TYPES = ["plain", "hierarchy", "simple_table", "complex_table", "complex_layout", "scan", "excluded"]
-TYPE_KO = {"plain": "일반 텍스트", "hierarchy": "계층 구조", "simple_table": "단순 표",
-           "complex_table": "복합 표", "complex_layout": "복합 레이아웃", "scan": "스캔 이미지",
-           "excluded": "제외(빈 쪽·목차·표지)"}
+TYPES = [
+    "plain",
+    "hierarchy",
+    "simple_table",
+    "complex_table",
+    "complex_layout",
+    "scan",
+    "excluded",
+]
+TYPE_KO = {
+    "plain": "일반 텍스트",
+    "hierarchy": "계층 구조",
+    "simple_table": "단순 표",
+    "complex_table": "복합 표",
+    "complex_layout": "복합 레이아웃",
+    "scan": "스캔 이미지",
+    "excluded": "제외(빈 쪽·목차·표지)",
+}
 
 # 개조식 기호 종류. 한 줄의 맨 앞 글자로 판단한다.
 # 특수 글꼴(Wingdings 계열) 기호는 글자를 꺼내면 라틴 문자로 나온다: q·n → □·■, l·m → ●·○
@@ -137,13 +154,28 @@ def image_cover(page, chars, decor=frozenset()):
         raw = max(raw, ratio)
         cy = (r.y0 + r.y1) / 2 - R.y0
         header_footer = ratio < BG_MIN_AREA and not (IMAGE_EDGE * H < cy < (1 - IMAGE_EDGE) * H)
-        side = r.width < EDGE_STRIP * W and (r.x0 - R.x0 < EDGE_TOUCH * W or R.x1 - r.x1 < EDGE_TOUCH * W)
-        band = r.height < EDGE_STRIP * H and (r.y0 - R.y0 < EDGE_TOUCH * H or R.y1 - r.y1 < EDGE_TOUCH * H)
+        side = r.width < EDGE_STRIP * W and (
+            r.x0 - R.x0 < EDGE_TOUCH * W or R.x1 - r.x1 < EDGE_TOUCH * W
+        )
+        band = r.height < EDGE_STRIP * H and (
+            r.y0 - R.y0 < EDGE_TOUCH * H or R.y1 - r.y1 < EDGE_TOUCH * H
+        )
         background = ratio >= BG_MIN_AREA and chars >= BG_MIN_CHARS
         banner = r.width >= BANNER_MIN_W * W and r.height < BANNER_MAX_H * H
-        top_banner = (r.width >= BANNER_MIN_W * W and r.height < TOP_BANNER_MAX_H * H
-                      and r.y0 - R.y0 < EDGE_TOUCH * H)
-        if _bbox_key(r) in decor or header_footer or side or band or background or banner or top_banner:
+        top_banner = (
+            r.width >= BANNER_MIN_W * W
+            and r.height < TOP_BANNER_MAX_H * H
+            and r.y0 - R.y0 < EDGE_TOUCH * H
+        )
+        if (
+            _bbox_key(r) in decor
+            or header_footer
+            or side
+            or band
+            or background
+            or banner
+            or top_banner
+        ):
             n_decor += 1
             continue
         inside = sum(len(w[4]) for w in words if r.contains(pymupdf.Point(w[0], w[1])))
@@ -174,10 +206,12 @@ def toc_margin(page, text):
     nums = [int(m.group(1)) for s in lines if (m := _PAGENO.search(s))]
     if len(nums) < TOC_MIN_ROWS or len(nums) < TOC_MIN_SHARE * len(lines):
         return -1
-    pairs = list(zip(nums, nums[1:]))
+    pairs = list(zip(nums, nums[1:], strict=False))
     if sum(a <= b for a, b in pairs) < TOC_MIN_ORDER * len(pairs) or len(set(nums)) < 3:
         return -1
-    strong = _TOC_WORD.search(text) or sum(bool(_LEADER.search(s)) for s in lines) >= 0.3 * len(lines)
+    strong = _TOC_WORD.search(text) or sum(bool(_LEADER.search(s)) for s in lines) >= 0.3 * len(
+        lines
+    )
     need = TOC_MIN_ROWS if strong else TOC_STRONG_ROWS
     return len(nums) - need if len(nums) >= need else -1
 
@@ -219,7 +253,9 @@ def multicol_margin(page, table_boxes):
         return -1.0
     lc = sum(len(re.sub(r"\s", "", b[4])) for b in left)
     rc = sum(len(re.sub(r"\s", "", b[4])) for b in right)
-    ov = min(max(b[3] for b in left), max(b[3] for b in right)) - max(min(b[1] for b in left), min(b[1] for b in right))
+    ov = min(max(b[3] for b in left), max(b[3] for b in right)) - max(
+        min(b[1] for b in left), min(b[1] for b in right)
+    )
     if ov < MULTICOL_MIN_OVERLAP * H:
         return -1.0
     return (min(lc, rc) - MULTICOL_MIN_CHARS) / MULTICOL_MIN_CHARS
@@ -252,29 +288,74 @@ def classify(page, decor=frozenset()):
     b_lines, b_kinds = bullet_stats(text)
     hier_margin = min(b_lines - HIER_MIN_LINES, len(b_kinds) - HIER_MIN_KINDS)
 
-    tags = [t for t, on in (("landscape", landscape), ("multicolumn", mc >= 0),
-                            ("image", img >= IMAGE_MIN_AREA), ("decor", n_decor > 0), ("textbox", n_textbox > 0),
-                            ("hierarchy", hier_margin >= 0)) if on]
-    f = dict(chars=chars, ink=round(ink, 4), image_cover=round(img, 3), image_raw=round(img_raw, 3),
-             decor_images=n_decor, textbox_images=n_textbox, toc_margin=toc, landscape=int(landscape),
-             tables=n_tab, merged_cells=merged, multicol_margin=round(mc, 2),
-             bullet_lines=b_lines, bullet_kinds="/".join(b_kinds))
+    tags = [
+        t
+        for t, on in (
+            ("landscape", landscape),
+            ("multicolumn", mc >= 0),
+            ("image", img >= IMAGE_MIN_AREA),
+            ("decor", n_decor > 0),
+            ("textbox", n_textbox > 0),
+            ("hierarchy", hier_margin >= 0),
+        )
+        if on
+    ]
+    f = dict(
+        chars=chars,
+        ink=round(ink, 4),
+        image_cover=round(img, 3),
+        image_raw=round(img_raw, 3),
+        decor_images=n_decor,
+        textbox_images=n_textbox,
+        toc_margin=toc,
+        landscape=int(landscape),
+        tables=n_tab,
+        merged_cells=merged,
+        multicol_margin=round(mc, 2),
+        bullet_lines=b_lines,
+        bullet_kinds="/".join(b_kinds),
+    )
 
     if ink < INK_BLANK:
         return "excluded", tags, f"빈 쪽(잉크 {ink:.3f})", 1.0, f
     if chars < SCAN_MAX_CHARS and (img_raw >= SCAN_MIN_IMAGE or ink >= SCAN_MIN_INK):
-        return "scan", tags, f"글자 {chars}자, 그림 {img_raw:.0%}, 잉크 {ink:.3f}", (SCAN_MAX_CHARS - chars) / SCAN_MAX_CHARS, f
+        return (
+            "scan",
+            tags,
+            f"글자 {chars}자, 그림 {img_raw:.0%}, 잉크 {ink:.3f}",
+            (SCAN_MAX_CHARS - chars) / SCAN_MAX_CHARS,
+            f,
+        )
     if toc >= 0:
         return "excluded", tags, "목차", toc / TOC_STRONG_ROWS, f
     if n_tab == 0 and chars < COVER_MAX_CHARS:
-        return "excluded", tags, f"표지·간지(글자 {chars}자)", (COVER_MAX_CHARS - chars) / COVER_MAX_CHARS, f
+        return (
+            "excluded",
+            tags,
+            f"표지·간지(글자 {chars}자)",
+            (COVER_MAX_CHARS - chars) / COVER_MAX_CHARS,
+            f,
+        )
     if n_tab and merged:
         return "complex_table", tags, f"표 {n_tab}개, 합쳐진 칸 {merged}", merged - 1, f
     if n_tab:
-        return "simple_table", tags, f"표 {n_tab}개, 합쳐진 칸 없음, 최소 {smallest}행·열", smallest - TABLE_MIN_ROWS, f
+        return (
+            "simple_table",
+            tags,
+            f"표 {n_tab}개, 합쳐진 칸 없음, 최소 {smallest}행·열",
+            smallest - TABLE_MIN_ROWS,
+            f,
+        )
     if landscape or mc >= 0 or img >= IMAGE_MIN_AREA:
-        why = [w for w, on in (("가로형", landscape), (f"다단(여유 {mc:.2f})", mc >= 0),
-                               (f"그림 {img:.0%}", img >= IMAGE_MIN_AREA)) if on]
+        why = [
+            w
+            for w, on in (
+                ("가로형", landscape),
+                (f"다단(여유 {mc:.2f})", mc >= 0),
+                (f"그림 {img:.0%}", img >= IMAGE_MIN_AREA),
+            )
+            if on
+        ]
         margin = 1.0 if landscape else max(mc, (img - IMAGE_MIN_AREA) / (1 - IMAGE_MIN_AREA))
         return "complex_layout", tags, ", ".join(why), margin, f
     if hier_margin >= 0:
@@ -296,13 +377,15 @@ def write_preview(rows, pdf_dir, dst):
     for r in rows:
         by_type[r["type"]].append(r)
     opened = {}
-    parts = ["<!doctype html><meta charset='utf-8'><title>쪽 분류 예시</title><style>",
-             "body{font-family:sans-serif;margin:16px;background:#fafafa}h2{margin-top:32px}",
-             ".g{display:flex;flex-wrap:wrap;gap:12px}.c{background:#fff;border:1px solid #ddd;padding:8px;width:300px}",
-             ".c img{width:100%;border:1px solid #eee}.b{border-color:#e08a00}.m{font-size:12px;color:#333}",
-             "table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}</style>",
-             "<h1>쪽 자동 분류 예시</h1><p>주황 테두리 = 경계 사례(규칙에 아슬아슬하게 걸린 쪽). 쪽 번호는 1부터.</p>",
-             "<table><tr><th>종류</th><th>쪽 수</th></tr>"]
+    parts = [
+        "<!doctype html><meta charset='utf-8'><title>쪽 분류 예시</title><style>",
+        "body{font-family:sans-serif;margin:16px;background:#fafafa}h2{margin-top:32px}",
+        ".g{display:flex;flex-wrap:wrap;gap:12px}.c{background:#fff;border:1px solid #ddd;padding:8px;width:300px}",
+        ".c img{width:100%;border:1px solid #eee}.b{border-color:#e08a00}.m{font-size:12px;color:#333}",
+        "table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}</style>",
+        "<h1>쪽 자동 분류 예시</h1><p>주황 테두리 = 경계 사례(규칙에 아슬아슬하게 걸린 쪽). 쪽 번호는 1부터.</p>",
+        "<table><tr><th>종류</th><th>쪽 수</th></tr>",
+    ]
     parts += [f"<tr><td>{TYPE_KO[t]}</td><td>{len(by_type[t])}</td></tr>" for t in TYPES]
     parts.append("</table>")
     for t in TYPES:
@@ -311,7 +394,7 @@ def write_preview(rows, pdf_dir, dst):
             continue
         srt = sorted(pages, key=lambda r: r["margin"])
         border = srt[:N_BORDER]
-        upper = [r for r in srt[len(srt) // 2:] if r not in border]
+        upper = [r for r in srt[len(srt) // 2 :] if r not in border]
         typical = rng.sample(upper, min(N_TYPICAL, len(upper)))
         parts.append(f"<h2>{TYPE_KO[t]} ({len(pages)}쪽)</h2><div class='g'>")
         for r, is_border in [(x, False) for x in typical] + [(x, True) for x in border]:
@@ -323,7 +406,8 @@ def write_preview(rows, pdf_dir, dst):
                 f"<div class='c{' b' if is_border else ''}'><img src='data:{mime};base64,{b64}'>"
                 f"<div class='m'><b>{html.escape(r['doc_id'])} p.{r['page']}</b> {'[경계]' if is_border else '[전형]'}<br>"
                 f"{html.escape(r['title'][:40])}<br>근거: {html.escape(r['reason'])}<br>"
-                f"tags: {html.escape(r['tags'] or '-')}</div></div>")
+                f"tags: {html.escape(r['tags'] or '-')}</div></div>"
+            )
         parts.append("</div>")
     (dst / "page_types_preview.html").write_text("".join(parts), encoding="utf-8")
 
@@ -332,12 +416,15 @@ def write_summary(rows, dst, timing=None):
     per_doc = collections.defaultdict(collections.Counter)
     for r in rows:
         per_doc[r["doc_id"]][r["type"]] += 1
-    md = ["# 쪽 자동 분류 요약 (scripts/classify_pages.py)", "",
-          f"전체 {len(rows)}쪽 · 문서 {len(per_doc)}개 · 문서당 최대 {DOC_CAP}쪽 규칙 적용 시 뽑을 수 있는 최대 쪽 수 포함", ""]
+    md = [
+        "# 쪽 자동 분류 요약 (scripts/classify_pages.py)",
+        "",
+        f"전체 {len(rows)}쪽 · 문서 {len(per_doc)}개 · 문서당 최대 {DOC_CAP}쪽 규칙 적용 시 뽑을 수 있는 최대 쪽 수 포함",
+        "",
+    ]
     if timing:
         md += [timing, ""]
-    md += [
-          "| 종류 | 쪽 수 | 문서 수 | 뽑을 수 있는 최대 |", "|---|---:|---:|---:|"]
+    md += ["| 종류 | 쪽 수 | 문서 수 | 뽑을 수 있는 최대 |", "|---|---:|---:|---:|"]
     for t in TYPES:
         n = sum(c[t] for c in per_doc.values())
         docs = sum(c[t] > 0 for c in per_doc.values())
@@ -346,11 +433,16 @@ def write_summary(rows, dst, timing=None):
     tag_count = collections.Counter(tg for r in rows for tg in r["tags"].split("|") if tg)
     md += ["", "## tags (종류와 별개로 붙은 꼬리표)", "", "| tag | 쪽 수 |", "|---|---:|"]
     md += [f"| {k} | {v} |" for k, v in tag_count.most_common()]
-    md += ["", "## 문서별", "", "| doc_id | " + " | ".join(TYPE_KO[t] for t in TYPES) + " |",
-           "|---|" + "---:|" * len(TYPES)]
+    md += [
+        "",
+        "## 문서별",
+        "",
+        "| doc_id | " + " | ".join(TYPE_KO[t] for t in TYPES) + " |",
+        "|---|" + "---:|" * len(TYPES),
+    ]
     md += [f"| {d} | " + " | ".join(str(c[t]) for t in TYPES) + " |" for d, c in per_doc.items()]
     (dst / "page_types_summary.md").write_text("\n".join(md), encoding="utf-8")
-    print("\n".join(md[:13 + (2 if timing else 0)]))
+    print("\n".join(md[: 13 + (2 if timing else 0)]))
 
 
 def fmt_dur(sec):
@@ -368,7 +460,9 @@ def main():
     t0 = time.perf_counter()
     root = Path(a.root)
     pdf_dir = root / "data/raw/pdf"
-    docs = list(csv.DictReader(open(root / "data/raw/metadata/documents.csv", encoding="utf-8-sig")))
+    docs = list(
+        csv.DictReader(open(root / "data/raw/metadata/documents.csv", encoding="utf-8-sig"))
+    )
     shared = collections.defaultdict(list)
     for d in docs:
         shared[d["file"]].append(d["doc_id"])
@@ -385,10 +479,29 @@ def main():
                 t, tags, reason, margin, f = classify(pdf[pno], decor)
                 err = ""
             except Exception as e:  # 한 쪽이 실패해도 전체는 계속
-                t, tags, reason, margin, f, err = "excluded", [], "분류 오류", 0.0, {}, repr(e)[:200]
-            rows.append(dict(doc_id=d["doc_id"], shared_with="|".join(shared[d["file"]][1:]),
-                             file=d["file"], title=d["original_title"], page=pno + 1, type=t,
-                             tags="|".join(tags), reason=reason, margin=round(margin, 3), error=err, **f))
+                t, tags, reason, margin, f, err = (
+                    "excluded",
+                    [],
+                    "분류 오류",
+                    0.0,
+                    {},
+                    repr(e)[:200],
+                )
+            rows.append(
+                dict(
+                    doc_id=d["doc_id"],
+                    shared_with="|".join(shared[d["file"]][1:]),
+                    file=d["file"],
+                    title=d["original_title"],
+                    page=pno + 1,
+                    type=t,
+                    tags="|".join(tags),
+                    reason=reason,
+                    margin=round(margin, 3),
+                    error=err,
+                    **f,
+                )
+            )
         print(f"  {d['doc_id']} {len(pdf)}쪽", flush=True)
 
     dst = root / "artifacts/analysis"
@@ -402,9 +515,11 @@ def main():
     if not a.no_preview:
         write_preview(rows, pdf_dir, dst)
     t_total = time.perf_counter() - t0
-    timing = (f"실행: {started:%Y-%m-%d %H:%M:%S} 시작 · 총 {fmt_dur(t_total)} "
-              f"(분류 {fmt_dur(t_classify)} + 예시 HTML {fmt_dur(t_total - t_classify)})"
-              + (f" · 대상 {' '.join(a.only)}" if a.only else ""))
+    timing = (
+        f"실행: {started:%Y-%m-%d %H:%M:%S} 시작 · 총 {fmt_dur(t_total)} "
+        f"(분류 {fmt_dur(t_classify)} + 예시 HTML {fmt_dur(t_total - t_classify)})"
+        + (f" · 대상 {' '.join(a.only)}" if a.only else "")
+    )
     write_summary(rows, dst, timing)
     print(f"완료: {len(rows)}쪽 → {dst}")
     print(timing)
