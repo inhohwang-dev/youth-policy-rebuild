@@ -8,7 +8,22 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts" / "hooks"))
 
-from check_commit_msg import clean_message, load_rules, main, validate  # noqa: E402
+import check_commit_msg  # noqa: E402
+from check_commit_msg import (  # noqa: E402
+    check_pr_link,
+    clean_message,
+    issue_from_branch,
+    load_rules,
+    main,
+    validate,
+)
+
+
+@pytest.fixture(autouse=True)
+def _브랜치_없음(monkeypatch):
+    # 테스트가 어느 브랜치에서 돌든 결과가 같도록, 기본은 '번호 없는 브랜치'로 고정한다
+    monkeypatch.setattr(check_commit_msg, "current_branch", lambda: None)
+
 
 RULES = load_rules(ROOT / "pyproject.toml")
 
@@ -116,3 +131,92 @@ def test_사용법_오류():
     assert main([]) == 2
     assert main(["--title"]) == 2
     assert main(["--unknown"]) == 2
+
+
+# ── C6 이슈 번호 꼬리말 ──────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("branch", "num"),
+    [
+        ("feat/12-pymupdf-loader", 12),
+        ("chore/6-issue-footer-rule", 6),
+        ("docs/git-plan-stage1", None),
+        ("main", None),
+        (None, None),
+        ("feat/v2-loader", None),
+    ],
+)
+def test_브랜치에서_이슈번호(branch, num):
+    assert issue_from_branch(branch) == num
+
+
+@pytest.mark.parametrize(
+    "msg",
+    [
+        "feat(loader): pymupdf 로더 추가\n\nRefs: #12\n",
+        "feat(loader): pymupdf 로더 추가\n\n본문\n\nRefs: #12, HANDOFF_24\n",
+        "feat(loader): pymupdf 로더 추가\n\nCloses #12\n",
+        "Merge branch 'main' into feat/12-pymupdf-loader\n",
+    ],
+)
+def test_이슈_꼬리말_통과(msg):
+    assert validate(msg, RULES, issue=12).ok
+
+
+@pytest.mark.parametrize(
+    "msg",
+    [
+        "feat(loader): pymupdf 로더 추가\n",
+        "feat(loader): pymupdf 로더 추가\n\nRefs: HANDOFF_24\n",
+        "feat(loader): pymupdf 로더 추가\n\nRefs: #120\n",  # 다른 번호
+        "feat(loader): #12 로더 추가\n",  # 제목의 번호는 꼬리말이 아님
+    ],
+)
+def test_이슈_꼬리말_없으면_막힘(msg):
+    res = validate(msg, RULES, issue=12)
+    assert not res.ok
+    assert any("Refs: #12" in e for e in res.errors)
+
+
+def test_번호없는_브랜치는_꼬리말_검사안함():
+    assert validate("docs: 오타 수정\n", RULES, issue=None).ok
+
+
+def test_main은_브랜치번호로_검사(tmp_path, monkeypatch):
+    monkeypatch.setattr(check_commit_msg, "current_branch", lambda: "feat/12-x")
+    no_ref = tmp_path / "a"
+    no_ref.write_text("feat: 추가\n", encoding="utf-8")
+    with_ref = tmp_path / "b"
+    with_ref.write_text("feat: 추가\n\nRefs: #12\n", encoding="utf-8")
+    assert main([str(no_ref)]) == 1
+    assert main([str(with_ref)]) == 0
+
+
+def test_PR_제목에는_꼬리말_검사안함(monkeypatch):
+    monkeypatch.setattr(check_commit_msg, "current_branch", lambda: "feat/12-x")
+    assert main(["--title", "feat: 추가"]) == 0
+
+
+@pytest.mark.parametrize(
+    ("branch", "body", "ok"),
+    [
+        ("feat/12-x", "본문\n\nCloses #12\n", True),
+        ("feat/12-x", "Refs #12", True),
+        ("feat/12-x", "closes #12", True),
+        ("feat/12-x", "본문만 있음", False),
+        ("feat/12-x", "Closes #\n", False),  # 양식의 빈 칸 그대로
+        ("feat/12-x", "Closes #120", False),
+        ("docs/no-issue", "본문만 있음", True),
+        ("feat/12-x", "", False),
+    ],
+)
+def test_PR_본문_이슈연결(branch, body, ok):
+    assert (check_pr_link(branch, body) is None) == ok
+
+
+def test_main_pr_link(monkeypatch):
+    monkeypatch.setenv("PR_BODY", "Closes #12")
+    assert main(["--pr-link", "feat/12-x"]) == 0
+    monkeypatch.setenv("PR_BODY", "없음")
+    assert main(["--pr-link", "feat/12-x"]) == 1

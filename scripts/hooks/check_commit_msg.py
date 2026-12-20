@@ -5,12 +5,15 @@
 
 사용: python scripts/hooks/check_commit_msg.py <커밋 메시지 파일>
       python scripts/hooks/check_commit_msg.py --title "<PR 제목>"   (CI의 pr-title 검사)
+      PR_BODY="<본문>" python scripts/hooks/check_commit_msg.py --pr-link <브랜치>   (CI, C6-3)
 반환: 0 = 통과(경고 포함), 1 = 형식 오류
 """
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -26,6 +29,8 @@ ROOT = Path(__file__).resolve().parents[2]
 AUTO_MESSAGE = re.compile(r'^(Merge |Revert "|fixup! |squash! |amend! )')
 HEADER = re.compile(r"^(?P<type>[^\s(:]+)(\((?P<scope>[^)]*)\))?(?P<colon>:)?(?P<rest>.*)$")
 SCISSORS = "# ------------------------ >8 ------------------------"
+# 이슈 번호가 있는 브랜치: <타입>/<번호>-<설명> (GIT_AUTOMATION_PLAN B1)
+ISSUE_BRANCH = re.compile(r"^[a-z]+/(?P<num>\d+)-")
 
 
 @dataclass
@@ -69,7 +74,42 @@ def clean_message(raw: str) -> list[str]:
     return lines
 
 
-def validate(raw: str, rules: Rules) -> Result:
+def issue_from_branch(branch: str | None) -> int | None:
+    """브랜치 이름에서 이슈 번호를 꺼낸다. 번호가 없으면 None (C6-2)."""
+    if not branch:
+        return None
+    m = ISSUE_BRANCH.match(branch)
+    return int(m.group("num")) if m else None
+
+
+def current_branch() -> str | None:
+    """지금 브랜치 이름. 리베이스 중처럼 브랜치가 없으면 None (C6-4)."""
+    try:
+        out = subprocess.run(
+            ["git", "symbolic-ref", "--short", "-q", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    return out.stdout.strip() or None
+
+
+def has_issue_ref(text: str, issue: int, keywords: str) -> bool:
+    pattern = rf"^\s*(?:{keywords}):?\s.*#{issue}\b"
+    return re.search(pattern, text, re.IGNORECASE | re.MULTILINE) is not None
+
+
+def check_pr_link(branch: str | None, body: str) -> str | None:
+    """번호 브랜치의 PR 본문에 Closes/Refs #번호가 있는지 (C6-3). 문제가 있으면 오류 문장."""
+    issue = issue_from_branch(branch)
+    if issue is None or has_issue_ref(body or "", issue, "closes|fixes|resolves|refs"):
+        return None
+    return f"브랜치가 이슈 #{issue} 작업인데 PR 본문에 'Closes #{issue}' 또는 'Refs #{issue}'가 없습니다."
+
+
+def validate(raw: str, rules: Rules, issue: int | None = None) -> Result:
     res = Result()
     lines = clean_message(raw)
     if not lines:
@@ -132,24 +172,42 @@ def validate(raw: str, rules: Rules) -> Result:
     if len(lines) > 1 and lines[1].strip():
         res.errors.append("제목과 본문 사이에 빈 줄 1개가 필요합니다.")
 
+    if issue is not None and not has_issue_ref("\n".join(lines[1:]), issue, "refs|closes|fixes"):
+        res.errors.append(
+            f"이슈 #{issue} 브랜치입니다. 꼬리말에 'Refs: #{issue}'를 적어 주세요 (C6)."
+        )
+
     return res
 
 
 def main(argv: list[str]) -> int:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(errors="replace")
+    issue = None
+    if len(argv) == 2 and argv[0] == "--pr-link":
+        err = check_pr_link(argv[1], os.environ.get("PR_BODY", ""))
+        if err is None:
+            return 0
+        print(f"[오류] {err}")
+        print("  PR 본문 끝에 이슈 연결 줄을 넣어 주세요. 규칙: docs/COMMIT_CONVENTION.md (C6)")
+        return 1
     if len(argv) == 2 and argv[0] == "--title":
         # PR 제목은 Squash 병합 때 main 커밋 메시지가 된다 (GIT_AUTOMATION_PLAN P2)
         raw, what = argv[1].strip() + "\n", "PR 제목"
     elif len(argv) == 1 and not argv[0].startswith("--"):
         raw = Path(argv[0]).read_text(encoding="utf-8", errors="replace")
         what = "커밋 메시지"
+        issue = issue_from_branch(current_branch())
     else:
         print("사용법: check_commit_msg.py <커밋 메시지 파일>", file=sys.stderr)
         print('        check_commit_msg.py --title "<PR 제목>"', file=sys.stderr)
+        print(
+            "        check_commit_msg.py --pr-link <브랜치>  (본문은 PR_BODY 환경 변수)",
+            file=sys.stderr,
+        )
         return 2
 
-    res = validate(raw, load_rules())
+    res = validate(raw, load_rules(), issue)
     header = (clean_message(raw) or [""])[0]
 
     for w in res.warnings:

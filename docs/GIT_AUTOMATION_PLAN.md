@@ -136,6 +136,7 @@
 
 - `Refs: HANDOFF_22`: 관련 인수인계 문서
 - (GitHub 이후) `Refs: #12`, `Closes #12`: 관련 이슈
+- **이슈 번호 꼬리말 규칙 C6-1~C6-4** (2026-12-20 추가, 사용자 요청): 이슈가 있으면 `Refs: #번호` 필수, 브랜치 번호 기준 자동 검사. 상세는 [COMMIT_CONVENTION.md](COMMIT_CONVENTION.md)
 
 ### C7. 한 커밋에는 한 가지 목적
 
