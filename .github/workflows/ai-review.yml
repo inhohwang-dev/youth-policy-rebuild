@@ -1,0 +1,90 @@
+# AI 자동 리뷰 — 5단계 규칙: docs/GIT_AUTOMATION_PLAN.md (A절)
+# 병합 조건이 아니다(A5). 느리거나 실패해도 병합을 막지 않는다. 병합 조건은 CI 4개뿐.
+name: AI review
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]  # A1: 처음 열 때만. push할 때마다 돌지 않는다
+  issue_comment:
+    types: [created]                              # A1: PR에 '@claude' 댓글로 다시 리뷰 요청
+
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: ai-review
+    # 초안 PR은 건너뜀(A2). 댓글은 PR에 달린 '@claude'이고, 저장소 권한이 있는 사람이 단 것만
+    if: >-
+      (github.event_name == 'pull_request' && !github.event.pull_request.draft) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+       contains(github.event.comment.body, '@claude') &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5  # A4-4: 멈췄을 때 끊는 안전장치
+    permissions:
+      contents: read
+      pull-requests: write  # 리뷰 코멘트 작성 (A8: 코드 수정·push 권한 없음)
+      id-token: write       # WIF: 실행마다 짧게 쓰는 토큰을 받는다(저장된 API 키 없음)
+    env:
+      PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+      GH_TOKEN: ${{ github.token }}
+      MAX_LINES: "600"  # A4-3
+    steps:
+      # 자동 리뷰만 크기·문서 조건을 본다. '@claude'로 직접 요청하면 항상 리뷰한다.
+      - name: 리뷰 대상 확인 (A2·A4-3)
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          info=$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json additions,deletions,files)
+          lines=$(jq '.additions + .deletions' <<<"$info")
+          code=$(jq -r '.files[].path' <<<"$info" | grep -vE '^docs/|\.md$' || true)
+          echo "바뀐 줄: $lines"
+          if [ -z "$code" ]; then
+            echo "문서만 바뀜 → 자동 리뷰 생략"; echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ "$lines" -gt "$MAX_LINES" ]; then
+            gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body "🤖 바뀐 줄이 ${lines}줄(상한 ${MAX_LINES}줄)이라 자동 AI 리뷰를 생략했습니다. PR을 나누거나, 필요하면 \`@claude 리뷰해줘\`라고 댓글을 남겨 주세요. (A4-3)"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - if: steps.gate.outputs.run == 'true'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23  # v1.0.298
+        with:
+          # WIF 식별자(비밀값 아님). 콘솔 규칙: 이 저장소에서 온 실행만 허용
+          anthropic_federation_rule_id: fdrl_017JRugDPxbQaA11R798FM3z
+          anthropic_organization_id: f0005835-b9fb-4cf2-a7a6-3de4ff68a984
+          anthropic_service_account_id: svac_01D95c4epnqoJGGCW9DHfxz7
+          anthropic_workspace_id: wrkspc_01UvMyDCQ35DPNyC2hg9mun9
+          # A4-1 최대 8턴 · A4-2 도구 제한(diff 보기·PR 보기·코멘트 쓰기만, 파일 열람 불가)
+          claude_args: |
+            --model claude-sonnet-5-5
+            --max-turns 8
+            --allowedTools "Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"
+          prompt: |
+            저장소: ${{ github.repository }} / PR 번호: ${{ env.PR }}
+
+            너는 이 저장소의 코드 리뷰어다. 서울 청년정책 RAG(AI 엔지니어 취업 포트폴리오) 프로젝트다.
+            `gh pr diff ${{ env.PR }}`로 **바뀐 부분만** 읽고 리뷰한다. 저장소의 다른 파일은 읽지 않는다.
+            턴이 제한되어 있으니 diff를 한 번 읽고 바로 코멘트를 작성한다.
+
+            ## 리뷰 기준 (A6)
+            1. 버그·예외 처리·경계 조건, 테스트 누락
+            2. 비밀값(API 키 등)이나 `data/`·`.env`·PDF가 섞였는지
+            3. 재현성: 설정은 configs/ YAML로, 난수 시드 고정, 하드코딩된 경로·값
+            4. 실험 규칙: 설정 선택에 test 셋을 쓰지 않았는지(dev만), 판정 기준을 실험 전에 정했는지
+            5. 커밋·PR 규칙: PR 제목 형식, 한 PR에 한 가지 목적, 이슈 연결
+            6. CI 소요 시간: 무거운 테스트에 `@pytest.mark.slow`/`api` 표시가 빠졌는지
+
+            ## 출력 형식 (A7)
+            - 특정 줄 문제는 줄 단위 코멘트로, 전체 평가는 `gh pr comment`로 요약 1개.
+            - 모든 지적 앞에 심각도: 🔴 반드시 수정 / 🟡 권장 / 💬 참고
+            - 한국어로, 짧고 구체적으로. 이유와 고칠 방법을 함께 쓴다.
+            - 문제가 없으면 요약에 "🟢 지적 사항 없음"과 확인한 범위만 쓴다. 칭찬·일반론은 쓰지 않는다.
