@@ -104,3 +104,15 @@ def test_main_반환값(tmp_path, capsys):
     assert main([str(good)]) == 0
     assert main([str(bad)]) == 1
     assert "허용된 타입" in capsys.readouterr().out
+
+
+def test_PR_제목_검사(capsys):
+    assert main(["--title", "chore(config): CI 추가"]) == 0
+    assert main(["--title", "수정함"]) == 1
+    assert "PR 제목" in capsys.readouterr().out
+
+
+def test_사용법_오류():
+    assert main([]) == 2
+    assert main(["--title"]) == 2
+    assert main(["--unknown"]) == 2

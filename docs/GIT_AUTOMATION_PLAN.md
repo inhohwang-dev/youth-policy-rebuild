@@ -1,7 +1,7 @@
 # Git 자동화 계획
 
 - 작성일: 2026-12-20
-- 상태: **0단계·1단계 완료** (2026-12-20). 2·3단계 규칙 추가, 4~5단계 진행 전
+- 상태: **0단계·1단계 완료** (2026-12-20). 2~4단계 규칙 추가, 5단계 진행 전
 - 저장소: [inhohwang-dev/youth-policy-rebuild](https://github.com/inhohwang-dev/youth-policy-rebuild) (공개)
 - 관련 문서: [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md), [HIGHLIGHTS.md](HIGHLIGHTS.md)
 
@@ -366,3 +366,47 @@ PR을 열면 본문에 자동으로 채워진다. 순서: **왜 → 무엇 → �
 - PR 본문에 `Closes #12`를 적으면 main에 병합될 때 이슈 12가 자동으로 닫힌다.
 - 이슈가 없는 PR(I3의 작은 작업)은 `Closes` 줄을 지운다.
 - 하나의 PR이 이슈 여러 개를 닫으면 `Closes #12, closes #13`처럼 각각 적는다.
+
+---
+
+# 4단계 상세 규칙 — CI
+
+## K. GitHub Actions (`.github/workflows/ci.yml`)
+
+### K1. 언제 도나
+
+- PR을 열 때, PR에 새로 push할 때, **PR 제목만 고칠 때**(제목 검사 재실행), main에 병합될 때.
+- 같은 PR에 새로 push하면 이전 검사는 취소한다(`concurrency`).
+- 공개 저장소라 GitHub Actions 사용료는 없다.
+
+### K2. 검사 4개
+
+| 이름 | 하는 일 | 왜 필요한가 |
+|---|---|---|
+| `lint` | `pre-commit run --all-files` (H1~H6: 비밀값·금지 경로·큰 파일·문법·공백·ruff) | PC에서 hook을 건너뛰거나(`--no-verify`) 설치하지 않은 커밋도 잡는다 |
+| `test` | `pytest` (Python 3.11) | 코드가 깨지지 않았는지 확인 |
+| `pr-title` | `check_commit_msg.py --title "<PR 제목>"` (PR에서만) | Squash 병합 때 PR 제목이 main 커밋 메시지가 된다 (P2) |
+| `secrets` | gitleaks 8.30.1로 PR에 들어온 커밋 전체 검사 | `.env`가 없는 CI에서도 키 패턴을 잡는 두 번째 그물. `lint`는 마지막 파일 상태만 보지만 이것은 **중간 커밋까지** 본다 |
+
+- 5단계 M1에서 이 4개를 "통과해야 병합 가능"으로 묶는다. (`pr-title`은 main push에서는 돌지 않는다.)
+
+### K3. 안전하게 쓰기
+
+| 규칙 | 이유 |
+|---|---|
+| 외부 Action은 **커밋 SHA로 고정**하고 옆에 태그를 주석으로 적는다 | 태그는 나중에 다른 코드로 바뀔 수 있다(공급망 공격 대비) |
+| gitleaks는 공식 릴리스를 받아 **SHA256 체크섬을 확인**한 뒤 실행 | 내려받은 파일이 바뀌지 않았는지 확인 |
+| 권한은 `contents: read`만 | 검사는 코드를 읽기만 한다 |
+| PR 제목은 **환경 변수로** 넘긴다 | 제목을 명령 줄에 직접 넣으면 제목에 쓴 명령이 실행될 수 있다(스크립트 주입) |
+| gitleaks 결과는 `--redact`로 값을 가린다 | 공개 저장소의 CI 로그에 키가 찍히지 않게 |
+
+### K4. CI에 넣지 않는 것
+
+- 실제 코퍼스(`data/`)를 쓰는 RAG 평가·실험 — CI 서버에 데이터가 없다. PC에서 실험으로 돌리고 결과를 `experiments/`에 남긴다.
+- 커밋 하나하나의 메시지 검사 — Squash 병합이라 main에는 PR 제목만 남는다. 개별 커밋은 PC의 commit-msg hook이 본다.
+
+### K5. 실패했을 때
+
+- PR 화면의 **Checks** 탭에서 실패한 검사 → 로그를 연다. `lint`는 `--show-diff-on-failure`로 무엇이 바뀌어야 하는지 보여 준다.
+- 고쳐서 같은 브랜치에 push하면 자동으로 다시 돈다. `pr-title`은 PR 제목만 고치면 다시 돈다.
+- 검사를 끄거나 건너뛰어 통과시키지 않는다.

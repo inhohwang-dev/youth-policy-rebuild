@@ -4,6 +4,7 @@
 타입·범위 목록과 길이 기준은 pyproject.toml의 [tool.commit-convention] 한 곳에서 읽는다.
 
 사용: python scripts/hooks/check_commit_msg.py <커밋 메시지 파일>
+      python scripts/hooks/check_commit_msg.py --title "<PR 제목>"   (CI의 pr-title 검사)
 반환: 0 = 통과(경고 포함), 1 = 형식 오류
 """
 
@@ -137,11 +138,17 @@ def validate(raw: str, rules: Rules) -> Result:
 def main(argv: list[str]) -> int:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(errors="replace")
-    if len(argv) != 1:
+    if len(argv) == 2 and argv[0] == "--title":
+        # PR 제목은 Squash 병합 때 main 커밋 메시지가 된다 (GIT_AUTOMATION_PLAN P2)
+        raw, what = argv[1].strip() + "\n", "PR 제목"
+    elif len(argv) == 1 and not argv[0].startswith("--"):
+        raw = Path(argv[0]).read_text(encoding="utf-8", errors="replace")
+        what = "커밋 메시지"
+    else:
         print("사용법: check_commit_msg.py <커밋 메시지 파일>", file=sys.stderr)
+        print('        check_commit_msg.py --title "<PR 제목>"', file=sys.stderr)
         return 2
 
-    raw = Path(argv[0]).read_text(encoding="utf-8", errors="replace")
     res = validate(raw, load_rules())
     header = (clean_message(raw) or [""])[0]
 
@@ -150,7 +157,10 @@ def main(argv: list[str]) -> int:
     if res.ok:
         return 0
 
-    print("[오류] 커밋 메시지 형식이 맞지 않아 커밋을 멈췄습니다.")
+    if what == "PR 제목":
+        print("[오류] PR 제목이 커밋 규칙에 맞지 않습니다. PR 화면에서 제목을 고쳐 주세요.")
+    else:
+        print("[오류] 커밋 메시지 형식이 맞지 않아 커밋을 멈췄습니다.")
     print(f"  입력: {header}")
     for e in res.errors:
         print(f"  - {e}")
