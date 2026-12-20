@@ -1,0 +1,37 @@
+name: 기능
+description: 새 부품·기능을 만든다 (예 pymupdf 로더, Streamlit 화면)
+labels: ["feat"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        작은 문서·설정 작업은 이슈 없이 PR만 올려도 된다. (규칙 I3)
+  - type: textarea
+    id: goal
+    attributes:
+      label: 목적
+      description: 왜 필요한가. 어떤 문제를 푸는가.
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: 할 일
+      description: 체크리스트로 적는다.
+      placeholder: |
+        - [ ] 구현
+        - [ ] 테스트
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 완료 기준
+      description: 무엇을 확인하면 끝난 것인가.
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 범위
+      options: [loader, chunker, embedder, retriever, reranker, generator, config, app, collect, 여러 모듈]
