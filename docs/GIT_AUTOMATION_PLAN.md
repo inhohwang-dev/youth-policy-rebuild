@@ -1,7 +1,7 @@
 # Git 자동화 계획
 
 - 작성일: 2026-12-20
-- 상태: **0단계·1단계 완료** (2026-12-20). 2단계 규칙 추가, 3~5단계 진행 전
+- 상태: **0단계·1단계 완료** (2026-12-20). 2·3단계 규칙 추가, 4~5단계 진행 전
 - 저장소: [inhohwang-dev/youth-policy-rebuild](https://github.com/inhohwang-dev/youth-policy-rebuild) (공개)
 - 관련 문서: [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md), [HIGHLIGHTS.md](HIGHLIGHTS.md)
 
@@ -335,3 +335,34 @@ git config commit.template .gitmessage
 - 타입은 커밋 타입 9개 중 하나. 설명은 영문 소문자와 하이픈, 2~4단어.
 - 브랜치 하나 = PR 하나. 병합한 브랜치는 지운다(5단계에서 자동 삭제 설정).
 - 이슈 화면 오른쪽 **Development → Create a branch**로 만들면 이슈와 브랜치가 연결된다. 클로드가 클라우드에서 만들 때는 PR 본문의 `Closes #번호`로 연결한다(3단계).
+
+---
+
+# 3단계 상세 규칙 — PR
+
+## P. Pull Request
+
+### P1. PR 양식 (`.github/pull_request_template.md`)
+
+PR을 열면 본문에 자동으로 채워진다. 순서: **왜 → 무엇 → 검증 → 체크리스트 → `Closes #번호` → `Refs: HANDOFF_NN`**
+
+| 칸 | 적는 것 |
+|---|---|
+| 왜 | 문제와 필요성 |
+| 무엇 | 바꾼 파일과 내용, 주요 결정이 있으면 이유와 대안 |
+| 검증 | 실행한 명령과 결과, 실험이면 결과 위치 |
+| 체크리스트 | `data/`·`.env` 없음 · PR 제목 규칙 · 실험 기록 · HIGHLIGHTS 반영 |
+
+- 면접에서 "무엇을, 왜, 어떻게 확인했나"를 PR 하나로 설명할 수 있게 하는 것이 목적이다.
+
+### P2. PR 제목 = 커밋 메시지 형식
+
+- Squash 병합(5단계 M3)에서는 **PR 제목이 main에 남는 커밋 메시지**가 된다. 그래서 PR 제목도 커밋 규칙(C1~C4: 타입·범위·길이·마침표 없음)을 지킨다.
+- GitHub가 Squash 커밋 끝에 `(#번호)`를 붙인다. 헤더 72자 기준은 이 꼬리를 뺀 길이로 본다.
+- 검사는 4단계 CI의 `pr-title`에서 한다. 검사기는 0단계의 `scripts/hooks/check_commit_msg.py`를 그대로 써서 규칙을 한 곳(`pyproject.toml`)에서만 관리한다.
+
+### P3. 이슈 자동 닫기
+
+- PR 본문에 `Closes #12`를 적으면 main에 병합될 때 이슈 12가 자동으로 닫힌다.
+- 이슈가 없는 PR(I3의 작은 작업)은 `Closes` 줄을 지운다.
+- 하나의 PR이 이슈 여러 개를 닫으면 `Closes #12, closes #13`처럼 각각 적는다.
