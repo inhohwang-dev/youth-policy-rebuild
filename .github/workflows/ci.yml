@@ -1,0 +1,94 @@
+# CI — 4단계 규칙: docs/GIT_AUTOMATION_PLAN.md (K절)
+# PR을 열거나 고칠 때, main에 병합될 때 자동 검사. 하나라도 실패하면 병합할 수 없다(5단계 M1).
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]  # edited: PR 제목만 고쳐도 pr-title 재검사
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# 외부 Action은 태그 대신 커밋 SHA로 고정한다(태그가 바뀌어도 같은 코드만 실행).
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          python-version: "3.11"
+          activate-environment: true
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+      - run: uv pip install -e ".[dev]"
+      # PC에서 hook을 건너뛴 커밋도 여기서 잡는다 (H1~H6). CI에는 .env가 없어 H1은 키 패턴만 본다.
+      - run: pre-commit run --all-files --show-diff-on-failure
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          python-version: "3.11"
+          activate-environment: true
+      - run: uv pip install -e ".[dev]"
+      - run: pytest -q
+
+  pr-title:
+    name: pr-title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          python-version: "3.11"
+          activate-environment: true
+      # 제목은 환경 변수로만 넘긴다(명령 줄에 직접 넣으면 제목으로 명령 주입이 가능).
+      - env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python scripts/hooks/check_commit_msg.py --title "$PR_TITLE"
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # PR에 들어온 커밋 전체를 검사하려면 이력이 필요하다
+      - name: gitleaks 설치 (체크섬 확인)
+        run: |
+          f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$f" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$f"
+          echo "${GITLEAKS_SHA256}  $f" | sha256sum -c -
+          tar -xzf "$f" gitleaks
+      - name: gitleaks 검사
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          # PR이면 base..head, main push면 before..after. 첫 push처럼 before가 없으면 전체 이력.
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ]; then
+            ./gitleaks git --redact --verbose --log-opts="$BASE..$HEAD"
+          else
+            ./gitleaks git --redact --verbose
+          fi
