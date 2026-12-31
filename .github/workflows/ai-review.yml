@@ -26,7 +26,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write  # 리뷰 코멘트 작성 (A8: 코드 수정·push 권한 없음)
-      id-token: write       # WIF: 실행마다 짧게 쓰는 토큰을 받는다(저장된 API 키 없음)
+      id-token: write       # Claude GitHub 앱 토큰 발급용 (A9). Claude 인증은 구독 토큰(A10)
     env:
       PR: ${{ github.event.pull_request.number || github.event.issue.number }}
       GH_TOKEN: ${{ github.token }}
@@ -58,11 +58,8 @@ jobs:
       - if: steps.gate.outputs.run == 'true'
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23  # v1.0.298
         with:
-          # WIF 식별자(비밀값 아님). 콘솔 규칙: 이 저장소에서 온 실행만 허용
-          anthropic_federation_rule_id: fdrl_017JRugDPxbQaA11R798FM3z
-          anthropic_organization_id: f0005835-b9fb-4cf2-a7a6-3de4ff68a984
-          anthropic_service_account_id: svac_01D95c4epnqoJGGCW9DHfxz7
-          anthropic_workspace_id: wrkspc_01UvMyDCQ35DPNyC2hg9mun9
+          # Max 구독 토큰 (A10). 월 API 크레딧은 Claude Code에 적용되지 않아 WIF 대신 쓴다 (#12)
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # A4-1 최대 8턴 · A4-2 도구 제한(diff 보기·PR 보기·코멘트 쓰기만, 파일 열람 불가)
           claude_args: |
             --model claude-sonnet-5-5
