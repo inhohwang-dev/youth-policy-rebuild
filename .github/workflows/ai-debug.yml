@@ -1,0 +1,27 @@
+# 임시 진단용 (이슈 #12). 이 브랜치와 함께 삭제한다. main에 병합하지 않는다.
+name: AI debug
+
+on:
+  push:
+    branches: [test/6-merge-lock]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: anthropics/claude-code-action/base-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23  # v1.0.298
+        with:
+          anthropic_federation_rule_id: fdrl_017JRugDPxbQaA11R798FM3z
+          anthropic_organization_id: f0005835-b9fb-4cf2-a7a6-3de4ff68a984
+          anthropic_service_account_id: svac_01D95c4epnqoJGGCW9DHfxz7
+          anthropic_workspace_id: wrkspc_01UvMyDCQ35DPNyC2hg9mun9
+          show_full_output: "true"
+          claude_args: |
+            --model claude-sonnet-5-5
+            --max-turns 1
+          prompt: "OK라고만 답해."
