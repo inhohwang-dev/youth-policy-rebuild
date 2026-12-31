@@ -3,13 +3,14 @@
 서울에 사는 청년이 **지금 신청할 수 있는 청년정책**을 정책 원문(PDF) 기준으로 찾고 답을 받을 수 있게 하는 RAG 시스템.
 AI 엔지니어 취업 포트폴리오용 리빌딩 프로젝트이며, 목표와 평가 기준은 [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)에 있다.
 
-## 현재 상태 (2026-12-13)
+## 현재 상태 (2026-12-31)
 
 | 단계 | 상태 |
 |---|---|
 | 데이터 수집·코퍼스 확정 | 완료 — 정책 36개 / PDF 53개 (`data_collection/`, [수집 기준](docs/COLLECTION_CRITERIA.md)) |
 | 메타데이터 스키마 | 확정 — hard/soft filter, 버전, 답변은 PDF 기준 ([METADATA_SCHEMA.md](docs/METADATA_SCHEMA.md)) |
 | RAG 폴더 구조·모듈 뼈대 | 완료 — 인터페이스, 레지스트리, 설정 검증, Streamlit 화면 뼈대 |
+| Git 자동화 | 완료 — 커밋 전 검사, CI 4종, main 보호, AI 리뷰 ([작업 흐름](CONTRIBUTING.md)) |
 | 베이스라인 부품 구현·평가셋 | 다음 작업 |
 
 ## 구조
@@ -77,4 +78,4 @@ pre-commit run --all-files                                         # 전체 검�
 ```
 
 커밋할 때 비밀값·금지 경로(`data/` 등)·큰 파일·줄 끝·ruff·커밋 메시지 형식을 자동으로 검사한다.
-메시지 규칙은 [COMMIT_CONVENTION.md](docs/COMMIT_CONVENTION.md), 전체 계획은 [GIT_AUTOMATION_PLAN.md](docs/GIT_AUTOMATION_PLAN.md)에 있다.
+이슈부터 병합까지의 작업 흐름은 [CONTRIBUTING.md](CONTRIBUTING.md), 메시지 규칙은 [COMMIT_CONVENTION.md](docs/COMMIT_CONVENTION.md), 전체 계획은 [GIT_AUTOMATION_PLAN.md](docs/GIT_AUTOMATION_PLAN.md)에 있다.
