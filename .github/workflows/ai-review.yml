@@ -8,10 +8,6 @@ on:
   issue_comment:
     types: [created]                              # A1: PR에 '@claude' 댓글로 다시 리뷰 요청
 
-concurrency:
-  group: ai-review-${{ github.event.pull_request.number || github.event.issue.number }}
-  cancel-in-progress: true
-
 jobs:
   review:
     name: ai-review
@@ -21,6 +17,11 @@ jobs:
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        contains(github.event.comment.body, '@claude') &&
        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+    # workflow가 아닌 job에 둔다. workflow에 두면 위 if로 건너뛸 댓글(리뷰 봇 자신의 댓글 포함)도
+    # 진행 중인 리뷰를 취소한다 (#12)
+    concurrency:
+      group: ai-review-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 5  # A4-4: 멈췄을 때 끊는 안전장치
     permissions:
