@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로더 비교</title>
+<style>
+:root{--bg:#f4f5f3;--panel:#fff;--ink:#1d2321;--mute:#66706c;--line:#d9ddda;--accent:#0b6b57;--soft:#e3efeb;
+--c-page:#ffe08a;--c-bul:#bfe0ff;--c-glue:#ffc2c2;--c-ctl:#e3c8ff;--c-add:#ffd3a8;--mark:#1d2321}
+@media (prefers-color-scheme:dark){:root{--bg:#151918;--panel:#1e2422;--ink:#e6ebe8;--mute:#98a39e;--line:#34403b;--accent:#5cc7ac;--soft:#21362f;
+--c-page:#6b5510;--c-bul:#1f4a70;--c-glue:#7a2f2f;--c-ctl:#553a78;--c-add:#73451a;--mark:#fff}}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:14px/1.5 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.row>b{font-size:13px;color:var(--mute);font-weight:600;min-width:58px}
+select,button,input[type=number]{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#doc{max-width:min(420px,100%)}#page{width:72px;text-align:right}
+label{display:inline-flex;gap:5px;align-items:center;cursor:pointer;white-space:nowrap}
+input[type=checkbox]{accent-color:var(--accent)}
+.key{padding:0 6px;border-radius:4px;color:var(--mark)}
+mark{color:var(--mark);border-radius:2px;padding:0 1px}
+.page{background:var(--c-page)}.bul{background:var(--c-bul)}.glue{background:var(--c-glue)}.ctl{background:var(--c-ctl)}.add{background:var(--c-add)}
+main{flex:1;min-height:0;display:flex;overflow-x:auto}
+section{flex:1 0 360px;min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel)}
+section h2{margin:0;padding:8px 12px;font-size:14px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+section h2 small{font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums}
+section h2 small.bad{color:#c0362c;font-weight:600}
+@media (prefers-color-scheme:dark){section h2 small.bad{color:#ff9087}}
+.body{flex:1;overflow:auto;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.65}
+.img{padding:0;background:var(--bg)}.img img{display:block;width:100%}
+.img.big img{width:190%}
+.empty{color:var(--mute)}
+.tbl{overflow-x:auto;white-space:normal;margin:6px 0}
+table{border-collapse:collapse;font-size:12px}td,th{border:1px solid var(--line);padding:3px 6px;vertical-align:top;text-align:left;overflow-wrap:normal;word-break:keep-all;white-space:pre-line}th{background:var(--soft)}
+</style>
+</head>
+<body>
+<header>
+  <div class="row"><b>문서</b><select id="doc" aria-label="문서"></select>
+    <button id="prev" title="왼쪽 화살표 키">이전 쪽</button>
+    <span><input id="page" type="number" min="1" aria-label="쪽"> / <span id="total"></span>쪽</span>
+    <button id="next" title="오른쪽 화살표 키">다음 쪽</button>
+    <select id="jump" aria-label="확인할 쪽"></select></div>
+  <div class="row"><b>보기</b><span id="cols" class="row"></span><label><input type="checkbox" id="tables" checked>표로 그리기</label><label><input type="checkbox" id="zoom">원본 크게</label></div>
+  <div class="row"><b>색 표시</b>
+    <label><input type="checkbox" data-m="page" checked><span class="key page">쪽 번호로 보이는 줄</span></label>
+    <label><input type="checkbox" data-m="bul" checked><span class="key bul">줄 앞 기호</span></label>
+    <label><input type="checkbox" data-m="glue" checked><span class="key glue">띄어쓰기 없는 글(15자 이상)</span></label>
+    <label><input type="checkbox" data-m="ctl" checked><span class="key ctl">깨진 문자</span></label>
+    <label><input type="checkbox" data-m="add" checked><span class="key add">로더가 넣은 글</span></label></div>
+</header>
+<main id="main"></main>
+<script src="index.js"></script>
+<script>
+const $=s=>document.querySelector(s),DOCS=new Map();let cur={d:0,p:1},on=new Set(),saved={};
+try{saved=JSON.parse(localStorage.getItem("loaderCompare")||"{}")}catch{}
+const ALL=["원본",...INDEX.loaders];
+const want=saved.on?.filter(x=>ALL.includes(x));
+on=new Set(want?.length?want:["원본",...INDEX.loaders]);
+window.DOC=(k,v)=>DOCS.set(k,v);
+function load(k){return DOCS.has(k)?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src=`text/${k}.js`;s.onload=ok;s.onerror=()=>no(new Error("글 파일을 찾을 수 없음: "+s.src));document.head.append(s)})}
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const RULES={
+ page:/^[ \t]*(?:[-–—][ \t]*\d{1,3}[ \t]*[-–—][ \t]*)+$|^[ \t]*\d{1,3}[ \t]*$/gm,
+ add:/^(?:icon|logo|image|photo|code|illustration)[:：].*$|<!--.*?-->|!\[[^\]]*\]\([^)]*\)|```mermaid[\s\S]*?```|<\/?(?:u|sup|sub|br)\b[^>]*>/gmi,
+ bul:/^[ \t]*(?:[-*][ \t]+)?[□◻▢❑■○ㅇ◦∘⚪●•∙▪￭‧․⦁⚫･ㆍ‣▸▶➊-➓①-⑮※*–—-](?=[^\d*-]|$)/gm,
+ glue:/[가-힣]{15,}/g,
+ ctl:/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u0085\u2028\u2029\ufffd\ue000-\uf8ff]/g};
+function paint(t,cell=false){
+ const hit=[];
+ for(const m of["page","add","bul","glue","ctl"]){if(!$(`[data-m=${m}]`).checked||(cell&&m==="page"))continue;
+  for(const x of t.matchAll(RULES[m]))if(x[0].length&&!hit.some(h=>x.index<h.e&&x.index+x[0].length>h.s))hit.push({s:x.index,e:x.index+x[0].length,m})}
+ hit.sort((a,b)=>a.s-b.s);let out="",i=0;
+ for(const h of hit){const raw=t.slice(h.s,h.e);out+=esc(t.slice(i,h.s))+`<mark class="${h.m}"${h.m==="ctl"?` title="U+${raw.charCodeAt(0).toString(16).toUpperCase().padStart(4,"0")}"`:""}>${h.m==="ctl"?"▯":esc(raw)}</mark>`;i=h.e}
+ return out+esc(t.slice(i))}
+function htmlTable(src){ // 로더가 만든 표만 그린다. 글과 칸 병합 정보만 옮긴다
+ const t=new DOMParser().parseFromString(src,"text/html").querySelector("table");if(!t)return paint(src);
+ let o="<table>";for(const r of t.rows){o+="<tr>";for(const c of r.cells){c.querySelectorAll("br").forEach(b=>b.replaceWith("\n"));const g=c.tagName==="TH"?"th":"td";o+=`<${g} colspan="${+c.colSpan||1}" rowspan="${+c.rowSpan||1}">${paint(c.textContent,true)}</${g}>`}o+="</tr>"}
+ return`<div class="tbl">${o}</table></div>`}
+function mdTable(src){
+ const rows=src.trim().split("\n").filter(l=>!/^\|[\s:|-]+\|?$/.test(l)).map(l=>l.trim().replace(/^\||\|$/g,"").split(/(?<!\\)\|/));
+ return`<div class="tbl"><table>${rows.map((r,i)=>`<tr>${r.map(c=>`<${i?"td":"th"}>${paint(c.trim(),true)}</${i?"td":"th"}>`).join("")}</tr>`).join("")}</table></div>`}
+function show(t){
+ if(!$("#tables").checked)return paint(t);
+ return t.split(/(<table[\s\S]*?<\/table>|(?:^\|.*(?:\n|$)){2,})/m).map(x=>/^<table/.test(x)?htmlTable(x):/^\|.*\n\|/.test(x)?mdTable(x):paint(x)).join("")}
+async function draw(){
+ const d=INDEX.docs[cur.d];cur.p=Math.min(Math.max(1,cur.p||1),d.pages);
+ $("#doc").value=cur.d;$("#page").value=cur.p;$("#page").max=d.pages;$("#total").textContent=d.pages;
+ const main=$("#main"),token=draw.t={};
+ try{await load(d.key)}catch(e){main.innerHTML=`<section><div class="body">${esc(e.message)}</div></section>`;return}
+ if(token!==draw.t)return;
+ const v=DOCS.get(d.key);main.replaceChildren();
+ for(const n of ALL){if(!on.has(n))continue;
+  const s=document.createElement("section");
+  if(n==="원본")s.innerHTML=`<h2>원본 PDF</h2><div class="body img${$("#zoom").checked?" big":""}" tabindex="0"><img alt="${esc(d.id)} ${cur.p}쪽 원본" src="pages/${d.key}_${cur.p}.jpg"></div>`;
+  else{const t=v.texts[n]?.[cur.p-1],lost=v.lost[n]?.[cur.p-1];
+   const info=t==null?"":`<small>${t.length.toLocaleString()}자</small>`+(lost==null?"<small>비교 기준</small>":`<small class="${lost>=30?"bad":""}">빠진 글자 ${lost}</small>`);
+   s.innerHTML=`<h2>${n} ${info}</h2><div class="body" tabindex="0">${t==null?'<span class="empty">이 문서를 읽지 못했습니다.</span>':t.trim()?show(t):'<span class="empty">글자가 없는 쪽입니다.</span>'}</div>`}
+  main.append(s)}
+ location.replace(`#${encodeURIComponent(d.id)}/${cur.p}`);keep()}
+function keep(){try{localStorage.setItem("loaderCompare",JSON.stringify({on:[...on],d:cur.d,p:cur.p}))}catch{}}
+function go(d,p){cur={d:+d,p:+p};draw()}
+function step(n){const d=INDEX.docs[cur.d];if(cur.p+n>=1&&cur.p+n<=d.pages)go(cur.d,cur.p+n)}
+INDEX.docs.forEach((d,i)=>$("#doc").add(new Option(d.title,i)));
+$("#jump").add(new Option("글자가 많이 빠진 쪽으로 가기",""));
+for(const n of INDEX.loaders){if(n===INDEX.base)continue;
+ const bad=[];INDEX.docs.forEach((d,i)=>d.lost[n]?.forEach((k,p)=>k>=30&&bad.push([k,i,p+1])));bad.sort((a,b)=>b[0]-a[0]);if(!bad.length)continue;
+ const g=document.createElement("optgroup");g.label=`${n} (${bad.length}쪽)`;
+ bad.slice(0,40).forEach(([k,i,p])=>g.append(new Option(`${INDEX.docs[i].id} ${p}쪽 · ${k}자`,`${i}/${p}`)));$("#jump").append(g)}
+for(const n of ALL){const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.checked=on.has(n);c.onchange=()=>{c.checked?on.add(n):on.delete(n);draw()};l.append(c,n);$("#cols").append(l)}
+$("#doc").onchange=e=>go(e.target.value,1);$("#page").onchange=e=>go(cur.d,e.target.value);
+$("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);
+$("#jump").onchange=e=>{if(e.target.value)go(...e.target.value.split("/"));e.target.value=""};
+document.querySelectorAll("[data-m],#tables,#zoom").forEach(x=>x.onchange=draw);
+addEventListener("keydown",e=>{if(/^(INPUT|SELECT)$/.test(e.target.tagName)&&e.target.type!=="checkbox")return;if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});
+const [hid,hp]=decodeURIComponent(location.hash.slice(1)).split("/"),hi=INDEX.docs.findIndex(d=>d.id===hid);
+if(hi>=0)go(hi,hp);else go(INDEX.docs[saved.d]?saved.d:0,saved.p||1);
+</script>
+</body>
+</html>
