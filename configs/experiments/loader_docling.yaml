@@ -1,0 +1,5 @@
+# 로더 비교: baseline에서 로더만 바꾼다. 먼저 설치: pip install -e .[docling]
+base: ../baseline.yaml
+name: loader_docling
+description: 로더 비교 - docling (그림 속 글자 인식 끔)
+loader: {name: docling, ocr: false}

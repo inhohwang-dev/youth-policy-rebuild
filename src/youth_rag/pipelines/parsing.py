@@ -1,7 +1,7 @@
 """PDF 추출 결과 저장소: data/parsed/{parsed_id}/
 
 - {doc_id}.jsonl : 한 줄 = 한 쪽
-- _meta.json     : 로더·라이브러리 버전, 문서별 쪽수와 추출 시간
+- _meta.json     : 로더·라이브러리 버전, 문서별 쪽수와 추출 시간, 읽지 못한 문서와 이유
 
 설정이 다르면 폴더가 다르다(config.parsed_id). 설정은 같지만 로더 버전이 다르면
 자동으로 덮어쓰지 않고 멈춘다.
@@ -44,7 +44,7 @@ class ParsedStore:
             self.meta = json.loads(meta_path.read_text(encoding="utf-8"))
             saved = self.meta["fingerprint"]
         else:
-            self.meta = {"fingerprint": current, "docs": {}}
+            self.meta = {"fingerprint": current, "docs": {}, "errors": {}}
             # 기록 없이 결과만 있으면 무엇으로 만들었는지 알 수 없다
             saved = None if any(self.dir.glob("*.jsonl")) else current
         if saved != current:
@@ -61,16 +61,23 @@ class ParsedStore:
         return cls(loader, cfg.data.resolve("parsed") / cfg.parsed_id(), force)
 
     def get(self, doc_id: str, pdf_path: Path) -> list[Document]:
-        """저장된 결과가 있으면 읽고, 없으면 추출해 저장한다."""
+        """저장된 결과가 있으면 읽고, 없으면 추출해 저장한다. 실패하면 이유를 남기고 오류를 낸다."""
         path = self.dir / f"{doc_id}.jsonl"
         # 기록까지 남아야 완료된 문서다. 기록 전에 멈췄으면 다시 추출한다
         if path.exists() and doc_id in self.meta["docs"]:
             return read_pages(path)
         t0 = time.perf_counter()
-        pages = [replace(p, doc_id=doc_id) for p in self.loader.load(pdf_path)]
+        errors = self.meta.setdefault("errors", {})
+        try:
+            pages = [replace(p, doc_id=doc_id) for p in self.loader.load(pdf_path)]
+        except Exception as e:
+            errors[doc_id] = f"{type(e).__name__}: {e}"
+            self._write_meta()
+            raise
         seconds = round(time.perf_counter() - t0, 3)
         write_pages(path, pages)
         self.meta["docs"][doc_id] = {"pages": len(pages), "seconds": seconds}
+        errors.pop(doc_id, None)
         self._write_meta()
         return pages
 

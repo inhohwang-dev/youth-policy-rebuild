@@ -19,7 +19,7 @@ filters:
   use_hard: true
   use_soft: true
 
-loader:       {name: pymupdf}   # 기본 출력. 전용 복원(pymupdf_restored)은 BASELINE_DESIGN 10장 PR 2·3
+loader:       {name: pymupdf}   # 기본 출력만 사용 (로더 전용 복원 없음)
 preprocessor: {name: none}
 chunker:      {name: null, size: 800, overlap: 100}   # 근거: docs/HIGHLIGHTS.md 3.3
 embedder:     {name: null}

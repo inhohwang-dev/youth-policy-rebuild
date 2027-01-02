@@ -21,8 +21,18 @@ def pdf(tmp_path_factory):
     return path
 
 
-@pytest.fixture(params=registry.available("loader"))
+def _params():
+    # docling은 모델을 내려받아 PR CI에서 제외한다 (PC에서만 실행)
+    return [
+        pytest.param(name, marks=pytest.mark.slow) if name == "docling" else name
+        for name in registry.available("loader")
+    ]
+
+
+@pytest.fixture(params=_params(), scope="module")
 def loader(request):
+    if request.param == "docling":
+        pytest.importorskip("docling")
     return registry.build("loader", request.param)
 
 
