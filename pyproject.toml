@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "youth-rag"
 version = "0.1.0"
 description = "서울 청년정책 RAG (포트폴리오 리빌딩)"
-requires-python = ">=3.10"
+requires-python = ">=3.11"  # pymupdf 2.1이 3.11부터 지원
 dependencies = [
     # RAG 공통
     "pyyaml>=6",
@@ -16,7 +16,7 @@ dependencies = [
     # 데이터 수집(data_collection/) · PDF
     "requests",
     "beautifulsoup4",
-    "pymupdf",
+    "pymupdf==2.1",  # 버전이 바뀌면 추출 결과가 달라질 수 있어 고정
 ]
 # 부품 구현체 의존성(chromadb, sentence-transformers, openai 등)은 4번 작업에서 부품을 정하며 추가한다.
 
@@ -42,7 +42,7 @@ markers = [
 # ── ruff (근거: docs/GIT_AUTOMATION_PLAN.md R절) ──
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 extend-exclude = ["data_collection", "data", "artifacts", "experiments"]
 
 [tool.ruff.lint]

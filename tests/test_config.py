@@ -4,7 +4,7 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from youth_rag.config import ConfigError, deep_merge, load_config
+from youth_rag.config import ConfigError, RAGConfig, deep_merge, load_config
 from youth_rag.utils.paths import ROOT
 
 
@@ -29,7 +29,8 @@ def test_baseline_loads():
     cfg = load_config(ROOT / "configs" / "baseline.yaml")
     assert cfg.name == "baseline"
     assert cfg.filters.as_of == "20260630"
-    assert "loader" in cfg.unset_components()
+    assert cfg.loader.name == "pymupdf"
+    assert "chunker" in cfg.unset_components()
 
 
 def test_all_repo_configs_valid():
@@ -98,6 +99,15 @@ def test_ids_stable_and_sensitive(tmp_path, base):
     assert a.chunk_id() == b.chunk_id()  # 이름만 다르면 같은 청크 재사용
     assert a.chunk_id() != c.chunk_id()  # 청킹이 다르면 다른 폴더
     assert a.index_id() == d.index_id()  # 검색 설정은 인덱스에 영향 없음
+
+
+def test_parsed_id_separates_loader_options():
+    def pid(**loader):
+        return RAGConfig(name="x", loader=loader).parsed_id()
+
+    assert pid(name="a") == pid(name="a")
+    assert pid(name="a") != pid(name="b")
+    assert pid(name="a") != pid(name="a", dpi=300)  # 옵션만 달라도 다른 폴더
 
 
 def test_deep_merge_replaces_lists():

@@ -53,7 +53,7 @@ loader: {name: docling}
 ```
 
 중간 결과는 설정에서 계산한 id 폴더에 저장되어 덮어쓰지 않는다:
-`data/parsed/{loader}/`, `data/chunks/{chunk_id}/`, `artifacts/indexes/{index_id}/`.
+`data/parsed/{parsed_id}/`, `data/chunks/{chunk_id}/`, `artifacts/indexes/{index_id}/`.
 
 ## 실행
 

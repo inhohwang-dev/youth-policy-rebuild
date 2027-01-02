@@ -135,7 +135,8 @@ class RAGConfig(BaseModel):
 
     # ----- 중간 결과 폴더 이름 -----
     def parsed_id(self) -> str:
-        return f"{self.loader.name or 'tbd'}"
+        """로더 이름과 옵션이 같으면 같은 id → data/parsed/{id}/ 재사용."""
+        return f"{self.loader.name or 'tbd'}_{stable_hash(self.loader.model_dump())}"
 
     def chunk_id(self) -> str:
         """로더·전처리·청킹 설정이 같으면 같은 id → data/chunks/{id}/ 재사용."""
