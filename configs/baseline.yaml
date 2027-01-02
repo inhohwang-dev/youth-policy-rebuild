@@ -9,6 +9,7 @@ data:
   raw_pdf: data/raw/pdf
   metadata: data/raw/metadata
   parsed: data/parsed
+  preprocessed: data/preprocessed
   chunks: data/chunks
   indexes: artifacts/indexes
   eval_set: null
@@ -20,7 +21,7 @@ filters:
   use_soft: true
 
 loader:       {name: pymupdf}   # 기본 출력만 사용 (로더 전용 복원 없음)
-preprocessor: {name: none}
+preprocessor: {name: common_v1}   # 모든 로더 공통 정리 (BASELINE_DESIGN 4장)
 chunker:      {name: null, size: 800, overlap: 100}   # 근거: docs/HIGHLIGHTS.md 3.3
 embedder:     {name: null}
 vectorstore:  {name: null}
