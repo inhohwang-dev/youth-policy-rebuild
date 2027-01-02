@@ -1,0 +1,5 @@
+# 로더 비교: baseline에서 로더만 바꾼다. 유료 API라 --max-cost로 한도를 적어야 실행된다.
+base: ../baseline.yaml
+name: loader_upstage
+description: 로더 비교 - Upstage Document Parse Standard
+loader: {name: upstage, model: document-parse-260930}

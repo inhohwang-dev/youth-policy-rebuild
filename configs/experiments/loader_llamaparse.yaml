@@ -1,0 +1,5 @@
+# 로더 비교: baseline에서 로더만 바꾼다. 유료 API라 --max-cost로 한도를 적어야 실행된다.
+base: ../baseline.yaml
+name: loader_llamaparse
+description: 로더 비교 - LlamaParse Cost-effective (쪽당 3크레딧)
+loader: {name: llamaparse, tier: cost_effective, tier_version: "2026-12-01"}

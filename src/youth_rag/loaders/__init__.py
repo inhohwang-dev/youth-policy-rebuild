@@ -2,8 +2,10 @@
 
 from . import (  # noqa: F401
     docling_loader,
+    llamaparse_loader,
     pdfplumber_loader,
     pymupdf_loader,
     pypdf_loader,
+    upstage_loader,
 )
 from .base import BaseLoader  # noqa: F401

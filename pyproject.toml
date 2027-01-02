@@ -24,8 +24,10 @@ dependencies = [
 # 부품 구현체 의존성(chromadb, sentence-transformers, openai 등)은 4번 작업에서 부품을 정하며 추가한다.
 
 [project.optional-dependencies]
+llamaparse = ["llama-cloud==2.21.0"]  # 유료 API. 키는 .env의 LLAMA_CLOUD_API_KEY
 docling = ["docling==2.159.2"]  # 설치가 커서(약 2GB) 따로 설치한다. CI에는 넣지 않는다
 dev = [
+    "youth-rag[llamaparse]",  # 과금 방지 테스트를 CI에서도 실행 (가짜 응답만 쓴다)
     "pytest>=8",
     "pre-commit>=4",
     "ruff==0.16.9",  # .pre-commit-config.yaml의 ruff 버전과 맞춘다
