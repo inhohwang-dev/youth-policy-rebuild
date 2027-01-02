@@ -9,7 +9,7 @@ from youth_rag.schema import Document
 
 @register("loader", "pymupdf")
 class PyMuPDFLoader(BaseLoader):
-    """pymupdf 기본 출력. 글자를 고치지 않는다 (복원 규칙은 pymupdf_restored에서 다룬다)."""
+    """pymupdf 기본 출력. 글자를 고치지 않는다."""
 
     version = 1
     packages = ("pymupdf",)

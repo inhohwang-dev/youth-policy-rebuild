@@ -1,0 +1,5 @@
+# 로더 비교: baseline에서 로더만 바꾼다.
+base: ../baseline.yaml
+name: loader_pdfplumber
+description: 로더 비교 - pdfplumber
+loader: {name: pdfplumber}

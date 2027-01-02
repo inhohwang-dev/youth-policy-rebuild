@@ -16,11 +16,15 @@ dependencies = [
     # 데이터 수집(data_collection/) · PDF
     "requests",
     "beautifulsoup4",
-    "pymupdf==2.1",  # 버전이 바뀌면 추출 결과가 달라질 수 있어 고정
+    # 로더는 버전이 바뀌면 추출 결과가 달라질 수 있어 고정
+    "pymupdf==2.1",
+    "pypdf==7.4.2",
+    "pdfplumber==0.11.11",
 ]
 # 부품 구현체 의존성(chromadb, sentence-transformers, openai 등)은 4번 작업에서 부품을 정하며 추가한다.
 
 [project.optional-dependencies]
+docling = ["docling==2.159.2"]  # 설치가 커서(약 2GB) 따로 설치한다. CI에는 넣지 않는다
 dev = [
     "pytest>=8",
     "pre-commit>=4",

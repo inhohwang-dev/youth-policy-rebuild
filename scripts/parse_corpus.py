@@ -1,6 +1,7 @@
 """PDF 추출만 실행. 사용: python scripts/parse_corpus.py --config configs/baseline.yaml [--force]
 
-문서별 쪽수를 documents.csv와 비교하고, 하나라도 다르면 종료 코드 1로 끝난다.
+끝난 문서는 건너뛰므로, 중간에 멈춰도 다시 실행하면 이어서 한다.
+문서별 쪽수를 documents.csv와 비교한다. 쪽수가 다르거나 읽지 못한 문서가 있으면 종료 코드 1로 끝난다.
 """
 
 import argparse
@@ -29,21 +30,31 @@ print(f"[설정] {cfg.name}  parsed_id={cfg.parsed_id()}  {store.loader.fingerpr
 
 _, rows = load_tables(cfg.data.resolve("metadata"))
 docs = {r["doc_id"]: r for r in rows}  # 공유 문서(정책 2개)는 한 번만 추출
+raw_pdf = cfg.data.resolve("raw_pdf")
+
 n_pages = n_empty = 0
-mismatched = []
+problems = []
 for doc_id, row in docs.items():
-    pages = store.get(doc_id, cfg.data.resolve("raw_pdf") / row["file"])
+    try:
+        pages = store.get(doc_id, raw_pdf / row["file"])
+    except Exception as e:  # 한 문서를 못 읽어도 나머지는 계속한다 (이유는 _meta.json에 남는다)
+        problems.append(f"{doc_id}: 읽지 못함 - {type(e).__name__}: {e}")
+        print(f"{doc_id:<12} 읽지 못함", flush=True)
+        continue
     empty = sum(not p.text.strip() for p in pages)
     n_pages += len(pages)
     n_empty += empty
     if len(pages) != int(row["pages"]):
-        mismatched.append(f"{doc_id}: 추출 {len(pages)}쪽 / documents.csv {row['pages']}쪽")
+        problems.append(f"{doc_id}: 추출 {len(pages)}쪽 / documents.csv {row['pages']}쪽")
     print(
-        f"{doc_id:<12} {len(pages):>4}쪽  빈 쪽 {empty:>2}  {store.meta['docs'][doc_id]['seconds']:>7.2f}초"
+        f"{doc_id:<12} {len(pages):>4}쪽  빈 쪽 {empty:>2}  {store.meta['docs'][doc_id]['seconds']:>7.2f}초",
+        flush=True,
     )
 
-seconds = sum(store.meta["docs"][d]["seconds"] for d in docs)
-print(f"[합계] 문서 {len(docs)}개  {n_pages}쪽  빈 쪽 {n_empty}  추출 시간 {seconds:.1f}초")
+seconds = sum(r["seconds"] for r in store.meta["docs"].values())
+print(
+    f"[합계] 문서 {len(store.meta['docs'])}/{len(docs)}개  {n_pages}쪽  빈 쪽 {n_empty}  추출 시간 {seconds:.1f}초"
+)
 print(f"[저장] {store.dir}")
-if mismatched:
-    sys.exit("[쪽수 불일치]\n" + "\n".join(mismatched))
+if problems:
+    sys.exit("[확인 필요]\n" + "\n".join(problems))

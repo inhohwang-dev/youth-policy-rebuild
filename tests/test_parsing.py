@@ -64,6 +64,21 @@ def test_special_characters_survive_roundtrip(tmp_path, ch):
     assert read_pages(tmp_path / "x.jsonl") == pages
 
 
+def test_failure_reason_is_kept_until_success(tmp_path):
+    class Broken(FakeLoader):
+        def load(self, path):
+            raise ValueError("깨진 PDF")
+
+    with pytest.raises(ValueError, match="깨진 PDF"):
+        ParsedStore(Broken(), tmp_path).get("T01-1", tmp_path / "a.pdf")
+    store = ParsedStore(FakeLoader(), tmp_path)  # 다시 읽어도 이유가 남아 있다
+    assert store.meta["errors"] == {"T01-1": "ValueError: 깨진 PDF"}
+    assert not (tmp_path / "T01-1.jsonl").exists()
+
+    store.get("T01-1", tmp_path / "a.pdf")
+    assert store.meta["errors"] == {}
+
+
 def test_interrupted_write_leaves_no_result(tmp_path, monkeypatch):
     store = ParsedStore(FakeLoader(), tmp_path)
 
