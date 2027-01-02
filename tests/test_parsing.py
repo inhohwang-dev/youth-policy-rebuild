@@ -74,3 +74,19 @@ def test_interrupted_write_leaves_no_result(tmp_path, monkeypatch):
     with pytest.raises(OSError, match="중단"):
         store.get("T01-1", tmp_path / "a.pdf")
     assert not (tmp_path / "T01-1.jsonl").exists()
+
+
+def test_result_without_doc_record_is_extracted_again(tmp_path, monkeypatch):
+    """결과 파일을 쓴 뒤 기록을 남기기 전에 멈춘 경우."""
+    loader = FakeLoader()
+    store = ParsedStore(loader, tmp_path)
+    with monkeypatch.context() as m:
+        m.setattr(ParsedStore, "_write_meta", lambda self: (_ for _ in ()).throw(OSError("중단")))
+        with pytest.raises(OSError, match="중단"):
+            store.get("T01-1", tmp_path / "a.pdf")
+    assert (tmp_path / "T01-1.jsonl").exists()
+
+    store = ParsedStore(loader, tmp_path)
+    store.get("T01-1", tmp_path / "a.pdf")
+    assert loader.calls == 2
+    assert store.meta["docs"]["T01-1"]["pages"] == 2

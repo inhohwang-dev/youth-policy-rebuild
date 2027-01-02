@@ -63,7 +63,8 @@ class ParsedStore:
     def get(self, doc_id: str, pdf_path: Path) -> list[Document]:
         """저장된 결과가 있으면 읽고, 없으면 추출해 저장한다."""
         path = self.dir / f"{doc_id}.jsonl"
-        if path.exists():
+        # 기록까지 남아야 완료된 문서다. 기록 전에 멈췄으면 다시 추출한다
+        if path.exists() and doc_id in self.meta["docs"]:
             return read_pages(path)
         t0 = time.perf_counter()
         pages = [replace(p, doc_id=doc_id) for p in self.loader.load(pdf_path)]
