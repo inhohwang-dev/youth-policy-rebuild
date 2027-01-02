@@ -91,6 +91,7 @@ class DataConfig(BaseModel):
     raw_pdf: Path = Path("data/raw/pdf")
     metadata: Path = Path("data/raw/metadata")
     parsed: Path = Path("data/parsed")
+    preprocessed: Path = Path("data/preprocessed")
     chunks: Path = Path("data/chunks")
     indexes: Path = Path("artifacts/indexes")
     eval_set: Path | None = None
@@ -137,6 +138,10 @@ class RAGConfig(BaseModel):
     def parsed_id(self) -> str:
         """로더 이름과 옵션이 같으면 같은 id → data/parsed/{id}/ 재사용."""
         return f"{self.loader.name or 'tbd'}_{stable_hash(self.loader.model_dump())}"
+
+    def preprocessed_id(self) -> str:
+        """로더 결과 + 전처리 설정 → data/preprocessed/{id}/."""
+        return f"{self.parsed_id()}_{self.preprocessor.name or 'tbd'}"
 
     def chunk_id(self) -> str:
         """로더·전처리·청킹 설정이 같으면 같은 id → data/chunks/{id}/ 재사용."""
