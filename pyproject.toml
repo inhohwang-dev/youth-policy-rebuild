@@ -24,6 +24,7 @@ dependencies = [
 # 부품 구현체 의존성(chromadb, sentence-transformers, openai 등)은 4번 작업에서 부품을 정하며 추가한다.
 
 [project.optional-dependencies]
+llamaparse = ["llama-cloud==2.21.0"]  # 유료 API. 키는 .env의 LLAMA_CLOUD_API_KEY
 docling = ["docling==2.159.2"]  # 설치가 커서(약 2GB) 따로 설치한다. CI에는 넣지 않는다
 dev = [
     "pytest>=8",

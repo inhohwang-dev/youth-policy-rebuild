@@ -1,4 +1,7 @@
-"""등록된 모든 로더가 지켜야 하는 약속. 새 로더를 등록하면 자동으로 같은 시험을 받는다."""
+"""등록된 로더가 지켜야 하는 약속. 새 로더를 등록하면 자동으로 같은 시험을 받는다.
+
+llamaparse·upstage는 실행하면 과금되므로 제외하고, 각자의 테스트에서 가짜 응답으로 확인한다.
+"""
 
 import pymupdf
 import pytest
@@ -26,6 +29,7 @@ def _params():
     return [
         pytest.param(name, marks=pytest.mark.slow) if name == "docling" else name
         for name in registry.available("loader")
+        if name not in ("llamaparse", "upstage")
     ]
 
 
